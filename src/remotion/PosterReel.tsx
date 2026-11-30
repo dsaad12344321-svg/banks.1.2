@@ -128,8 +128,14 @@ export const PosterReel: React.FC<PosterReelProps> = ({
             {landscapeCard && frame >= cardStart && (
               <g opacity={ease(localFrame, 0, 14)} transform={`translate(0 ${(1 - cardProgress) * 35})`}>
                 <rect x={width * 0.035} y={height * 0.31} width={width * 0.93} height={height * 0.61} rx={height * 0.055} fill="#ffffff" stroke={palette.border} strokeWidth="3" filter="url(#wide-shadow)" />
-                <rect x={width * 0.035} y={height * 0.31} width={width * 0.93} height={height * 0.13} rx={height * 0.05} fill="url(#wide-header)" />
-                <SvgText x={width * 0.5} y={height * 0.395} size={height * 0.055} fill="#ffffff" weight={800}>{landscapeCard.eyebrow} — {landscapeCard.title}</SvgText>
+                <rect x={0} y={height * 0.31} width={width} height={height * 0.13} rx={height * 0.045} fill="url(#wide-header)" />
+                {landscapeCard.logo && (
+                  <>
+                    <circle cx={width * 0.105} cy={height * 0.375} r={height * 0.052} fill="#ffffff" />
+                    <image href={landscapeCard.logo} x={width * 0.065} y={height * 0.335} width={height * 0.08} height={height * 0.08} preserveAspectRatio="xMidYMid meet" />
+                  </>
+                )}
+                <SvgText x={width * 0.55} y={height * 0.395} size={height * 0.055} fill="#ffffff" weight={800}>{landscapeCard.eyebrow} — {landscapeCard.title}</SvgText>
                 <SvgText x={width * 0.25} y={height * 0.67} size={height * 0.19} fill={palette.primary} weight={900}>{landscapeCard.rate}</SvgText>
                 <SvgText x={width * 0.25} y={height * 0.79} size={height * 0.045} fill={palette.dark} weight={700}>سعر العائد</SvgText>
                 <rect x={width * 0.49} y={height * 0.49} width="2" height={height * 0.36} fill="#e2e8f0" />
@@ -210,12 +216,23 @@ export const PosterReel: React.FC<PosterReelProps> = ({
             {card && frame >= cardStart && (
               <g opacity={ease(localFrame, 0, 14)} transform={`translate(0 ${(1 - cardProgress) * 90})`}>
                 <rect x="85" y="210" width="910" height="1480" rx="52" fill="#ffffff" stroke={palette.border} strokeWidth="5" filter="url(#soft-shadow)" />
-                <rect x="85" y="210" width="910" height="250" rx="50" fill="url(#reel-header)" />
-                <SvgText x={540} y={310} size={35} fill="#ffffff" weight={700}>{card.eyebrow}</SvgText>
+                <rect x="85" y="210" width="910" height="300" rx="50" fill="url(#reel-header)" />
+                {card.logo && (
+                  <>
+                    <circle cx="180" cy="360" r="88" fill="#ffffff" />
+                    <image href={card.logo} x="100" y="280" width="160" height="160" preserveAspectRatio="xMidYMid meet" />
+                  </>
+                )}
+                <SvgText x={590} y={310} size={35} fill="#ffffff" weight={700}>{card.eyebrow}</SvgText>
                 {wrapText(card.title, 30).slice(0, 2).map((line, i) => (
-                  <SvgText key={i} x={540} y={390 + i * 52} size={40} fill="#ffffff" weight={800}>{line}</SvgText>
+                  <SvgText key={i} x={590} y={390 + i * 52} size={40} fill="#ffffff" weight={800}>{line}</SvgText>
                 ))}
-                {card.logo && <image href={card.logo} x="470" y="500" width="140" height="140" preserveAspectRatio="xMidYMid meet" />}
+                {card.logo && (
+                  <>
+                    <circle cx="540" cy="340" r="82" fill="#ffffff" opacity="0.98" />
+                    <image href={card.logo} x="465" y="265" width="150" height="150" preserveAspectRatio="xMidYMid meet" />
+                  </>
+                )}
                 <SvgText x={540} y={730} size={54} fill={palette.dark} weight={800}>سعر العائد</SvgText>
                 <SvgText x={540} y={880} size={118} fill={palette.primary} weight={900}>{card.rate}</SvgText>
                 <rect x="150" y="950" width="780" height="4" rx="2" fill="#e2e8f0" />

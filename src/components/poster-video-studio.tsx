@@ -5,15 +5,9 @@ import { Player } from "@remotion/player";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { PosterReel, getPosterReelDuration, POSTER_REEL_FPS, type ReelCardData } from "@/remotion/PosterReel";
+import { POSTER_DIMENSIONS, type PosterLayoutSize } from "@/lib/poster-layout";
 
-const POSTER_VIDEO_DIMENSIONS = {
-  story: { width: 1080, height: 1920, label: "Story 9:16 (1080×1920)" },
-  square: { width: 1080, height: 1080, label: "Square 1:1 (1080×1080)" },
-  portrait45: { width: 1080, height: 1350, label: "Portrait 4:5 (1080×1350)" },
-  portrait34: { width: 1080, height: 1440, label: "Portrait 3:4 (1080×1440)" },
-  landscape: { width: 1200, height: 627, label: "Landscape 1.91:1 (1200×627)" },
-} as const;
-type PosterVideoSize = keyof typeof POSTER_VIDEO_DIMENSIONS;
+type PosterVideoSize = PosterLayoutSize;
 
 interface PosterVideoStudioProps {
   type: "certificates" | "deposits" | "treasury";
@@ -29,17 +23,18 @@ export default function PosterVideoStudio(props: PosterVideoStudioProps) {
   const [open, setOpen] = useState(false);
   const [rendering, setRendering] = useState(false);
   const [progress, setProgress] = useState(0);
-  const dimensions = POSTER_VIDEO_DIMENSIONS[props.size] ?? POSTER_VIDEO_DIMENSIONS.story;
+  const dimensions = POSTER_DIMENSIONS[props.size] ?? POSTER_DIMENSIONS.story;
   const durationInFrames = useMemo(() => getPosterReelDuration(props.cards.length), [props.cards.length]);
   const inputProps = useMemo(() => ({
     title: props.title,
     subtitle: props.subtitle,
     issueDate: props.issueDate,
     theme: props.theme,
+    size: props.size,
     cards: props.cards,
     width: dimensions.width,
     height: dimensions.height,
-  }), [props.title, props.subtitle, props.issueDate, props.theme, props.cards, dimensions.width, dimensions.height]);
+  }), [props.title, props.subtitle, props.issueDate, props.theme, props.size, props.cards, dimensions.width, dimensions.height]);
 
   const exportVideo = async () => {
     if (!props.cards.length) {

@@ -7,6 +7,7 @@ const sampleProps = {
   subtitle: "تحديث أسعار العائد",
   issueDate: "2026-11-30",
   theme: "green",
+  size: "story" as const,
   cards: [{
     id: "sample",
     eyebrow: "البنك الأهلي المصري",

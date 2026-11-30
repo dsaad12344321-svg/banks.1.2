@@ -483,7 +483,7 @@ export default function DepositsPosterClient({
       <PosterVideoStudio
         type="deposits"
         size={settings.size}
-        title="أفضل الودائع البنكية"
+        title={selectedDeposits.length > 0 && selectedDeposits.every((deposit) => deposit.bankName === selectedDeposits[0]?.bankName) ? `ودائع ${selectedDeposits[0]?.bankName}` : "أفضل الودائع البنكية"}
         subtitle="تحديث أسعار عوائد الودائع"
         issueDate={settings.issueDate}
         theme={settings.theme}

@@ -69,8 +69,8 @@ const SvgText: React.FC<{
     .map((child) => typeof child === "string" || typeof child === "number" ? String(child) : "")
     .join(" ")
     .trim();
-  const words = textValue.split(/\\s+/).filter(Boolean);
-  const rtlWords = words.filter((word) => /[\\u0590-\\u08FF\\uFB1D-\\uFDFF\\uFE70-\\uFEFF]/.test(word));
+  const words = textValue.split(/\s+/).filter(Boolean);
+  const rtlWords = words.filter((word) => /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/.test(word));
   const isRtl = rtlWords.length > words.length / 2;
   return (
     <text x={x} y={y} fill={fill} fontSize={size} fontWeight={weight}

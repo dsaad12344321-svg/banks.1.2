@@ -6,12 +6,22 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { PosterReel, getPosterReelDuration, POSTER_REEL_FPS, type ReelCardData } from "@/remotion/PosterReel";
 
+const POSTER_VIDEO_DIMENSIONS = {
+  story: { width: 1080, height: 1920, label: "Story 9:16 (1080×1920)" },
+  square: { width: 1080, height: 1080, label: "Square 1:1 (1080×1080)" },
+  portrait45: { width: 1080, height: 1350, label: "Portrait 4:5 (1080×1350)" },
+  portrait34: { width: 1080, height: 1440, label: "Portrait 3:4 (1080×1440)" },
+  landscape: { width: 1200, height: 627, label: "Landscape 1.91:1 (1200×627)" },
+} as const;
+type PosterVideoSize = keyof typeof POSTER_VIDEO_DIMENSIONS;
+
 interface PosterVideoStudioProps {
   type: "certificates" | "deposits" | "treasury";
   title: string;
   subtitle: string;
   issueDate: string;
   theme: string;
+  size: PosterVideoSize;
   cards: ReelCardData[];
 }
 
@@ -19,6 +29,7 @@ export default function PosterVideoStudio(props: PosterVideoStudioProps) {
   const [open, setOpen] = useState(false);
   const [rendering, setRendering] = useState(false);
   const [progress, setProgress] = useState(0);
+  const dimensions = POSTER_VIDEO_DIMENSIONS[props.size] ?? POSTER_VIDEO_DIMENSIONS.story;
   const durationInFrames = useMemo(() => getPosterReelDuration(props.cards.length), [props.cards.length]);
   const inputProps = useMemo(() => ({
     title: props.title,
@@ -26,7 +37,9 @@ export default function PosterVideoStudio(props: PosterVideoStudioProps) {
     issueDate: props.issueDate,
     theme: props.theme,
     cards: props.cards,
-  }), [props.title, props.subtitle, props.issueDate, props.theme, props.cards]);
+    width: dimensions.width,
+    height: dimensions.height,
+  }), [props.title, props.subtitle, props.issueDate, props.theme, props.cards, dimensions.width, dimensions.height]);
 
   const exportVideo = async () => {
     if (!props.cards.length) {
@@ -43,8 +56,8 @@ export default function PosterVideoStudio(props: PosterVideoStudioProps) {
           component: PosterReel,
           durationInFrames,
           fps: POSTER_REEL_FPS,
-          width: 1080,
-          height: 1920,
+          width: dimensions.width,
+          height: dimensions.height,
         },
         inputProps,
         container: "mp4",
@@ -76,7 +89,7 @@ export default function PosterVideoStudio(props: PosterVideoStudioProps) {
           <div>
             <h3 className="text-lg font-bold">تحويل المنشور إلى Reel</h3>
             <p className="mt-1 text-sm text-muted-foreground">
-              معاينة متحركة وتصدير MP4 عمودي بدقة 1080×1920 باستخدام Remotion.
+              معاينة متحركة وتصدير MP4 بنفس مقاس المنشور المحدد: {dimensions.label}.
             </p>
           </div>
           <Button type="button" onClick={() => setOpen(true)} disabled={!props.cards.length}>
@@ -105,8 +118,8 @@ export default function PosterVideoStudio(props: PosterVideoStudioProps) {
                     component={PosterReel}
                     inputProps={inputProps}
                     durationInFrames={durationInFrames}
-                    compositionWidth={1080}
-                    compositionHeight={1920}
+                    compositionWidth={dimensions.width}
+                    compositionHeight={dimensions.height}
                     fps={POSTER_REEL_FPS}
                     controls
                     style={{ width: "100%", height: "100%" }}
@@ -124,7 +137,7 @@ export default function PosterVideoStudio(props: PosterVideoStudioProps) {
                     <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${progress}%` }} />
                   </div>
                 )}
-                <p className="text-xs text-muted-foreground">الصيغة: MP4 · H.264 · 30 FPS · 1080×1920</p>
+                <p className="text-xs text-muted-foreground">الصيغة: MP4 · H.264 · 30 FPS · {dimensions.width}×{dimensions.height}</p>
               </div>
             </div>
           </div>

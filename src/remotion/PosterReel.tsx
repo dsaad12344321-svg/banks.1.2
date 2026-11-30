@@ -24,6 +24,8 @@ export interface PosterReelProps {
   issueDate: string;
   theme: string;
   cards: ReelCardData[];
+  width: number;
+  height: number;
 }
 
 const PALETTES: Record<string, { dark: string; primary: string; light: string; border: string }> = {
@@ -71,7 +73,7 @@ export const getPosterReelDuration = (cardsCount: number) =>
   (5 + Math.max(cardsCount, 1) * 4 + 3) * POSTER_REEL_FPS;
 
 export const PosterReel: React.FC<PosterReelProps> = ({
-  title, subtitle, issueDate, theme, cards,
+  title, subtitle, issueDate, theme, cards, width, height,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -93,8 +95,14 @@ export const PosterReel: React.FC<PosterReelProps> = ({
   const detailLines = card?.details.flatMap((detail) => wrapText(detail, 38)).slice(0, 5) ?? [];
   const exampleLines = card?.example ? wrapText(card.example, 52).slice(0, 3) : [];
 
+  const sceneScale = Math.min(width / 1080, height / 1920);
+  const sceneX = (width - 1080 * sceneScale) / 2;
+  const sceneY = (height - 1920 * sceneScale) / 2;
+
   return (
-    <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={{ backgroundColor: "#ecfdf5" }}>
+    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} style={{ backgroundColor: "#ecfdf5" }}>
+      <rect width={width} height={height} fill="#ecfdf5" />
+      <g transform={`translate(${sceneX} ${sceneY}) scale(${sceneScale})`}>
         <defs>
           <linearGradient id="reel-bg" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stopColor="#f0fdf4" />
@@ -175,6 +183,7 @@ export const PosterReel: React.FC<PosterReelProps> = ({
             <SvgText x={540} y={1300} size={28} fill="#d1fae5">daleelakelbanky.vercel.app</SvgText>
           </g>
         )}
-      </svg>
+        </g>
+    </svg>
   );
 };

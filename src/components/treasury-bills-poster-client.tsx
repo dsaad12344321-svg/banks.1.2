@@ -859,6 +859,7 @@ export default function TreasuryBillsPosterClient() {
       </div>
       <PosterVideoStudio
         type="treasury"
+        size={settings.size}
         title="أذون الخزانة المصرية"
         subtitle="العروض المقبولة"
         issueDate={settings.issueDate}

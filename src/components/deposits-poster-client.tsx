@@ -482,6 +482,7 @@ export default function DepositsPosterClient({
       </div>
       <PosterVideoStudio
         type="deposits"
+        size={settings.size}
         title="أفضل الودائع البنكية"
         subtitle="تحديث أسعار عوائد الودائع"
         issueDate={settings.issueDate}

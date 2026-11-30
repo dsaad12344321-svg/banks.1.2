@@ -483,6 +483,7 @@ export default function CertificatesPosterClient({
       </div>
       <PosterVideoStudio
         type="certificates"
+        size={settings.size}
         title="أفضل شهادات الادخار"
         subtitle="تحديث أسعار العائد"
         issueDate={settings.issueDate}

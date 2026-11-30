@@ -79,6 +79,11 @@ export const PosterReel: React.FC<PosterReelProps> = ({
   const { fps } = useVideoConfig();
   const palette = PALETTES[theme] ?? PALETTES.green;
   const introProgress = spring({ frame, fps, config: { damping: 18, stiffness: 90 } });
+  const hookProgress = spring({
+    frame: Math.max(0, frame - 2 * fps),
+    fps,
+    config: { damping: 12, stiffness: 120 },
+  });
   const cardDuration = 4 * fps;
   const cardStart = 5 * fps;
   const activeIndex = Math.min(
@@ -151,7 +156,11 @@ export const PosterReel: React.FC<PosterReelProps> = ({
               </g>
             )}
             {frame < cardStart && (
-              <SvgText x={width * 0.5} y={height * 0.65} size={height * 0.065} fill={palette.dark} weight={800}>أحدث البيانات البنكية · آخر تحديث {issueDate}</SvgText>
+              <g opacity={ease(frame, 2 * fps, 3 * fps)} transform={`translate(0 ${(1 - hookProgress) * 28})`}>
+                <SvgText x={width * 0.5} y={height * 0.64} size={height * (0.065 + hookProgress * 0.012)} fill={palette.dark} weight={900}>قبل ما تربط فلوسك…</SvgText>
+                <SvgText x={width * 0.5} y={height * 0.735} size={height * (0.065 + hookProgress * 0.012)} fill={palette.primary} weight={900}>شوف العائد اللي يناسبك!</SvgText>
+                <SvgText x={width * 0.5} y={height * 0.82} size={height * 0.041} fill={palette.dark} weight={700}>قارن العائد والمدة ودورية الصرف</SvgText>
+              </g>
             )}
           </>
         ) : (
@@ -206,10 +215,11 @@ export const PosterReel: React.FC<PosterReelProps> = ({
               </g>
               <SvgText x={540} y={890} size={30} fill="#64748b">آخر تحديث</SvgText>
               <SvgText x={540} y={970} size={58} fill={palette.dark} weight={800}>{issueDate}</SvgText>
-              <g opacity={ease(frame, 2 * fps, 3 * fps)}>
-                <rect x="170" y="1100" width="740" height="250" rx="38" fill="#ffffff" opacity="0.92" filter="url(#soft-shadow)" />
-                <SvgText x={540} y={1190} size={34} fill={palette.dark} weight={700}>أحدث البيانات البنكية</SvgText>
-                <SvgText x={540} y={1260} size={27} fill="#64748b">تفاصيل العائد والمدة ودورية الصرف</SvgText>
+              <g opacity={ease(frame, 2 * fps, 3 * fps)} transform={`translate(0 ${(1 - hookProgress) * 34})`}>
+                <rect x="125" y="1085" width="830" height="300" rx="42" fill="#ffffff" opacity="0.96" filter="url(#soft-shadow)" />
+                <SvgText x={540} y={1180} size={49 + hookProgress * 9} fill={palette.dark} weight={900}>قبل ما تربط فلوسك…</SvgText>
+                <SvgText x={540} y={1250} size={49 + hookProgress * 9} fill={palette.primary} weight={900}>شوف العائد اللي يناسبك!</SvgText>
+                <SvgText x={540} y={1320} size={31 + hookProgress * 3} fill="#475569" weight={700}>قارن العائد والمدة ودورية الصرف</SvgText>
               </g>
             </g>
 

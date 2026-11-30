@@ -89,29 +89,31 @@ export default function PosterVideoStudio(props: PosterVideoStudioProps) {
       </section>
 
       {open && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-3 sm:p-6" role="dialog" aria-modal="true" aria-label="معاينة الريل">
-          <div className="flex max-h-[96vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-background shadow-2xl">
-            <div className="flex items-center justify-between border-b p-4">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/85 p-2 sm:p-4" role="dialog" aria-modal="true" aria-label="معاينة الريل">
+          <div className="flex h-[96dvh] w-full max-w-7xl flex-col overflow-hidden rounded-2xl bg-background shadow-2xl">
+            <div className="flex shrink-0 items-center justify-between border-b p-3 sm:p-4">
               <div>
                 <h3 className="font-bold">معاينة Reel — دليلك البنكي</h3>
                 <p className="text-xs text-muted-foreground">مدة تقريبية: {Math.round(durationInFrames / POSTER_REEL_FPS)} ثانية</p>
               </div>
               <Button type="button" variant="ghost" onClick={() => !rendering && setOpen(false)} disabled={rendering}>إغلاق</Button>
             </div>
-            <div className="flex min-h-0 flex-1 flex-col items-center gap-4 overflow-auto bg-muted/40 p-4 md:flex-row md:justify-center">
-              <div className="w-full max-w-[320px] overflow-hidden rounded-xl bg-black shadow-xl">
-                <Player
-                  component={PosterReel}
-                  inputProps={inputProps}
-                  durationInFrames={durationInFrames}
-                  compositionWidth={1080}
-                  compositionHeight={1920}
-                  fps={POSTER_REEL_FPS}
-                  controls
-                  style={{ width: "100%" }}
-                />
+            <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 overflow-auto bg-muted/40 p-2 sm:p-4 md:flex-row md:gap-6">
+              <div className="flex min-h-0 min-w-0 flex-1 items-center justify-center">
+                <div className="h-[min(82dvh,calc(96dvh-76px))] max-h-full max-w-[92vw] aspect-[9/16] overflow-hidden rounded-xl bg-black shadow-xl">
+                  <Player
+                    component={PosterReel}
+                    inputProps={inputProps}
+                    durationInFrames={durationInFrames}
+                    compositionWidth={1080}
+                    compositionHeight={1920}
+                    fps={POSTER_REEL_FPS}
+                    controls
+                    style={{ width: "100%", height: "100%" }}
+                  />
+                </div>
               </div>
-              <div className="w-full max-w-sm space-y-3 rounded-xl border bg-card p-4">
+              <div className="w-full shrink-0 max-w-sm space-y-3 rounded-xl border bg-card p-4 md:max-h-full md:overflow-y-auto">
                 <h4 className="font-semibold">تصدير الفيديو</h4>
                 <p className="text-sm text-muted-foreground">سيتم إنشاء ملف MP4 داخل المتصفح. لا يحتاج ذلك إلى إعداد خادم تصيير منفصل، لكنه يتطلب متصفحاً يدعم WebCodecs وذاكرة كافية للفيديوهات الطويلة.</p>
                 <Button className="w-full" type="button" onClick={exportVideo} disabled={rendering || !props.cards.length}>

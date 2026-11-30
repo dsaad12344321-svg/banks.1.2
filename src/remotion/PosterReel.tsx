@@ -138,7 +138,7 @@ export const PosterReel: React.FC<PosterReelProps> = ({
             <SvgText x={width * 0.91} y={height * 0.10} size={height * 0.035} fill="#d1fae5" anchor="end">{issueDate}</SvgText>
             {landscapeCard && frame >= cardStart && (
               <g opacity={ease(localFrame, 0, 14)} transform={`translate(0 ${(1 - cardProgress) * height * 0.0558})`}>
-                <rect x={width * 0.035} y={height * 0.31} width={width * 0.93} height={height * 0.61} rx={height * 0.055} fill="#ffffff" stroke={palette.border} strokeWidth={Y(0.15625)} filter="url(#wide-shadow)" />
+                <rect x={width * 0.035} y={height * 0.31} width={width * 0.93} height={height * 0.61} rx={height * 0.055} fill="#ffffff" stroke={palette.border} strokeWidth={height * 0.0048} filter="url(#wide-shadow)" />
                 <rect x={0} y={height * 0.31} width={width} height={height * 0.13} rx={height * 0.045} fill="url(#wide-header)" />
                 {landscapeCard.logo && (
                   <>
@@ -149,7 +149,7 @@ export const PosterReel: React.FC<PosterReelProps> = ({
                 <SvgText x={width * 0.55} y={height * 0.395} size={height * 0.055} fill="#ffffff" weight={800}>{landscapeCard.eyebrow} — {landscapeCard.title}</SvgText>
                 <SvgText x={width * 0.25} y={height * 0.67} size={height * 0.19} fill={palette.primary} weight={900}>{landscapeCard.rate}</SvgText>
                 <SvgText x={width * 0.25} y={height * 0.79} size={height * 0.045} fill={palette.dark} weight={700}>سعر العائد</SvgText>
-                <rect x={width * 0.49} y={height * 0.49} width={X(0.18519)} height={height * 0.36} fill="#e2e8f0" />
+                <rect x={width * 0.49} y={height * 0.49} width={width * 0.00167} height={height * 0.36} fill="#e2e8f0" />
                 {landscapeDetails.map((line, i) => (
                   <g key={i} opacity={ease(localFrame, 18 + i * 7, 32 + i * 7)}>
                     <circle cx={width * 0.91} cy={height * (0.55 + i * 0.085)} r={height * 0.012} fill={palette.primary} />

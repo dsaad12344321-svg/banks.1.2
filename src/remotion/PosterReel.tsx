@@ -279,10 +279,10 @@ export const PosterReel: React.FC<PosterReelProps> = ({
             <rect x={X(0.00000)} y={Y(0.00000)} width={X(100.00000)} height={Y(100.00000)} fill="url(#reel-header)" />
             <circle cx={X(50.00000)} cy={Y(31.25000)} r={R(9.37500)} fill="#ffffff" />
             <image href="/logo.png" x={X(39.81481)} y={Y(25.52083)} width={X(20.37037)} height={Y(11.45833)} preserveAspectRatio="xMidYMid meet" />
-            <SvgText x={X(50.00000)} y={Y(48.43750)} size={FONT(3.33333)} fill="#ffffff" weight={900}>دليلك البنكي</SvgText>
+            <SvgText x={X(50.00000)} y={Y(48.43750)} size={L(layout.footerTitle) * 2.0} fill="#ffffff" weight={900}>دليلك البنكي</SvgText>
             <SvgText x={X(50.00000)} y={Y(53.64583)} size={L(layout.subtitle)} fill="#ffffff">معلوماتك البنكية في مكان واحد</SvgText>
-            <SvgText x={X(50.00000)} y={Y(61.97917)} size={FONT(1.66667)} fill="#ffffff">تابعنا لمعرفة أحدث العوائد</SvgText>
-            <SvgText x={X(50.00000)} y={Y(67.70833)} size={FONT(1.45833)} fill="#d1fae5">daleelakelbanky.vercel.app</SvgText>
+            <SvgText x={X(50.00000)} y={Y(61.97917)} size={L(layout.footerText)} fill="#ffffff">تابعنا لمعرفة أحدث العوائد</SvgText>
+            <SvgText x={X(50.00000)} y={Y(67.70833)} size={L(layout.footerText) * 0.9} fill="#d1fae5">daleelakelbanky.vercel.app</SvgText>
           </g>
         )}
     </svg>

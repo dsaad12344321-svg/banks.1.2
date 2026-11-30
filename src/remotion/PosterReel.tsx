@@ -62,13 +62,25 @@ const ease = (frame: number, start: number, end: number) =>
 const SvgText: React.FC<{
   x: number; y: number; children: React.ReactNode; size?: number; fill?: string;
   weight?: number; anchor?: "start" | "middle" | "end"; opacity?: number;
-}> = ({ x, y, children, size = 34, fill = "#0f172a", weight = 500, anchor = "middle", opacity = 1 }) => (
-  <text x={x} y={y} fill={fill} fontSize={size} fontWeight={weight}
-    textAnchor={anchor} direction="rtl" unicodeBidi="plaintext"
-    fontFamily="Cairo, Tajawal, Arial, sans-serif" opacity={opacity}>
-    {children}
-  </text>
-);
+}> = ({ x, y, children, size = 34, fill = "#0f172a", weight = 500, anchor = "middle", opacity = 1 }) => {
+  // Let mixed Arabic/Latin content choose its own base direction, rather than
+  // forcing URLs, English bank names, and numeric strings into RTL ordering.
+  const textValue = React.Children.toArray(children)
+    .map((child) => typeof child === "string" || typeof child === "number" ? String(child) : "")
+    .join(" ")
+    .trim();
+  const words = textValue.split(/\\s+/).filter(Boolean);
+  const rtlWords = words.filter((word) => /[\\u0590-\\u08FF\\uFB1D-\\uFDFF\\uFE70-\\uFEFF]/.test(word));
+  const isRtl = rtlWords.length > words.length / 2;
+  return (
+    <text x={x} y={y} fill={fill} fontSize={size} fontWeight={weight}
+      textAnchor={anchor} direction={isRtl ? "rtl" : "ltr"} unicodeBidi="plaintext"
+      lang={isRtl ? "ar" : "en"} fontKerning="normal" textRendering="geometricPrecision"
+      fontFamily="Cairo, Tajawal, Arial, sans-serif" opacity={opacity}>
+      {children}
+    </text>
+  );
+};
 
 export const POSTER_REEL_FPS = 30;
 export const getPosterReelDuration = (cardsCount: number) =>

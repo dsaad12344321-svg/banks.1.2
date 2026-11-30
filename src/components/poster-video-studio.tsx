@@ -44,6 +44,14 @@ export default function PosterVideoStudio(props: PosterVideoStudioProps) {
     setRendering(true);
     setProgress(0);
     try {
+      // The preview can appear before Google Fonts finishes loading. Wait for
+      // every weight used by the reel so the exported MP4 matches the preview.
+      await Promise.all(
+        ["400", "500", "700", "800", "900"].map((weight) =>
+          document.fonts.load(`${weight} 32px Cairo`)
+        )
+      );
+      await document.fonts.ready;
       const { renderMediaOnWeb } = await import("@remotion/web-renderer");
       const result = await renderMediaOnWeb({
         composition: {

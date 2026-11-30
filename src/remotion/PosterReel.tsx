@@ -204,7 +204,7 @@ export const PosterReel: React.FC<PosterReelProps> = ({
         {!showOutro && (
           <>
             <g opacity={1 - ease(frame, cardStart - 10, cardStart + 12)}>
-              <rect x="50%" y="0" width="1080" height="760" fill="url(#reel-header)" />
+              <rect x="0" y="0" width="100%" height="760" fill="url(#reel-header)" />
               <circle cx="540" cy="280" r="112" fill="white" opacity={introProgress} />
               <image href="/logo.png" x="475" y="215" width="130" height="130" preserveAspectRatio="xMidYMid meet" />
               <g transform={`translate(0 ${(1 - introProgress) * 55})`} opacity={introProgress}>

@@ -100,7 +100,7 @@ export const PosterReel: React.FC<PosterReelProps> = ({
   const detailLines = card?.details.flatMap((detail) => wrapText(detail, 38)).slice(0, 5) ?? [];
   const exampleLines = card?.example ? wrapText(card.example, 52).slice(0, 3) : [];
 
-// Responsive layout helpers: percentages are calculated from the
+  // Responsive layout helpers: percentages are calculated from the
   // actual composition dimensions selected in the Reel studio.
   const X = (percent: number) => width * percent / 100;
   const Y = (percent: number) => height * percent / 100;
@@ -218,7 +218,7 @@ export const PosterReel: React.FC<PosterReelProps> = ({
               <g opacity={ease(frame, 2 * fps, 3 * fps)} transform={`translate(0 ${(1 - hookProgress) * Y(1.77083)})`}>
                 <rect x={X(11.57407)} y={Y(56.51042)} width={X(76.85185)} height={Y(15.62500)} rx={Y(2.18750)} fill="#ffffff" opacity="0.96" filter="url(#soft-shadow)" />
                 <SvgText x={X(50.00000)} y={Y(61.45833)} size={FONT(2.55208) + hookProgress * FONT(0.46875)} fill={palette.dark} weight={900}>قبل ما تربط فلوسك…</SvgText>
-                <SvgText x={X(50.00000)} y={Y(65.10417)} size={49 + hookProgress * 9} fill={palette.primary} weight={900}>شوف العائد اللي يناسبك!</SvgText>
+                <SvgText x={X(50.00000)} y={Y(65.10417)} size={FONT(2.55208) + hookProgress * FONT(0.46875)} fill={palette.primary} weight={900}>شوف العائد اللي يناسبك!</SvgText>
                 <SvgText x={X(50.00000)} y={Y(68.75000)} size={FONT(1.61458) + hookProgress * FONT(0.15625)} fill="#475569" weight={700}>قارن العائد والمدة ودورية الصرف</SvgText>
               </g>
             </g>

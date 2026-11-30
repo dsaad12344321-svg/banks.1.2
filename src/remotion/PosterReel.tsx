@@ -2,7 +2,6 @@
 
 import React from "react";
 import {
-  AbsoluteFill,
   interpolate,
   spring,
   useCurrentFrame,
@@ -95,8 +94,7 @@ export const PosterReel: React.FC<PosterReelProps> = ({
   const exampleLines = card?.example ? wrapText(card.example, 52).slice(0, 3) : [];
 
   return (
-    <AbsoluteFill style={{ backgroundColor: "#ecfdf5" }}>
-      <svg width="1080" height="1920" viewBox="0 0 1080 1920">
+    <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={{ backgroundColor: "#ecfdf5" }}>
         <defs>
           <linearGradient id="reel-bg" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stopColor="#f0fdf4" />
@@ -140,7 +138,9 @@ export const PosterReel: React.FC<PosterReelProps> = ({
                 <rect x="85" y="210" width="910" height="1480" rx="52" fill="#ffffff" stroke={palette.border} strokeWidth="5" filter="url(#soft-shadow)" />
                 <rect x="85" y="210" width="910" height="250" rx="50" fill="url(#reel-header)" />
                 <SvgText x={540} y={310} size={35} fill="#ffffff" weight={700}>{card.eyebrow}</SvgText>
-                <SvgText x={540} y={390} size={42} fill="#ffffff" weight={800}>{wrapText(card.title, 30)[0]}</SvgText>
+                {wrapText(card.title, 30).slice(0, 2).map((line, i) => (
+                  <SvgText key={i} x={540} y={390 + i * 52} size={40} fill="#ffffff" weight={800}>{line}</SvgText>
+                ))}
                 {card.logo && <image href={card.logo} x="470" y="500" width="140" height="140" preserveAspectRatio="xMidYMid meet" />}
                 <SvgText x={540} y={730} size={54} fill={palette.dark} weight={800}>سعر العائد</SvgText>
                 <SvgText x={540} y={880} size={118} fill={palette.primary} weight={900}>{card.rate}</SvgText>
@@ -176,6 +176,5 @@ export const PosterReel: React.FC<PosterReelProps> = ({
           </g>
         )}
       </svg>
-    </AbsoluteFill>
   );
 };

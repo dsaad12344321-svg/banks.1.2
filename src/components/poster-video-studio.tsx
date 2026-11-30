@@ -113,7 +113,7 @@ export default function PosterVideoStudio(props: PosterVideoStudioProps) {
             </div>
             <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 overflow-auto bg-muted/40 p-2 sm:p-4 md:flex-row md:gap-6">
               <div className="flex min-h-0 min-w-0 flex-1 items-center justify-center">
-                <div className="h-[min(82dvh,calc(96dvh-76px),calc(92vw*16/9))] w-[min(46.125dvh,calc((96dvh-76px)*9/16),92vw)] max-h-full max-w-[92vw] overflow-hidden rounded-xl bg-black shadow-xl">
+                <div className="max-h-full max-w-full overflow-hidden rounded-xl bg-black shadow-xl" style={{ aspectRatio: `${dimensions.width} / ${dimensions.height}`, width: "min(100%, 92vw)", maxHeight: "82dvh" }}>
                   <Player
                     component={PosterReel}
                     inputProps={inputProps}

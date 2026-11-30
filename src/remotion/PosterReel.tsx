@@ -95,6 +95,72 @@ export const PosterReel: React.FC<PosterReelProps> = ({
   const detailLines = card?.details.flatMap((detail) => wrapText(detail, 38)).slice(0, 5) ?? [];
   const exampleLines = card?.example ? wrapText(card.example, 52).slice(0, 3) : [];
 
+  const isLandscape = width / height > 1.2;
+
+  if (isLandscape) {
+    const landscapeOutro = frame >= outroStart;
+    const landscapeCard = cards[activeIndex];
+    const landscapeDetails = landscapeCard?.details.flatMap((detail) => wrapText(detail, 42)).slice(0, 4) ?? [];
+    return (
+      <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} style={{ backgroundColor: "#ecfdf5" }}>
+        <defs>
+          <linearGradient id="wide-bg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#f0fdf4" />
+            <stop offset="100%" stopColor={palette.light} />
+          </linearGradient>
+          <linearGradient id="wide-header" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor={palette.dark} />
+            <stop offset="100%" stopColor={palette.primary} />
+          </linearGradient>
+          <filter id="wide-shadow" x="-20%" y="-20%" width="140%" height="150%">
+            <feDropShadow dx="0" dy="8" stdDeviation="12" floodColor="#064e3b" floodOpacity="0.15" />
+          </filter>
+        </defs>
+        <rect width={width} height={height} fill="url(#wide-bg)" />
+        <circle cx={width * 0.08} cy={height * 0.9} r={height * 0.42} fill={palette.primary} opacity="0.05" />
+        {!landscapeOutro ? (
+          <>
+            <rect x="0" y="0" width={width} height={height * 0.25} fill="url(#wide-header)" />
+            <image href="/logo.png" x={width * 0.035} y={height * 0.045} width={height * 0.16} height={height * 0.16} preserveAspectRatio="xMidYMid meet" />
+            <SvgText x={width * 0.55} y={height * 0.105} size={height * 0.09} fill="#ffffff" weight={900}>{title}</SvgText>
+            <SvgText x={width * 0.55} y={height * 0.205} size={height * 0.045} fill="#ffffff">{subtitle}</SvgText>
+            <SvgText x={width * 0.91} y={height * 0.10} size={height * 0.035} fill="#d1fae5" anchor="end">{issueDate}</SvgText>
+            {landscapeCard && frame >= cardStart && (
+              <g opacity={ease(localFrame, 0, 14)} transform={`translate(0 ${(1 - cardProgress) * 35})`}>
+                <rect x={width * 0.035} y={height * 0.31} width={width * 0.93} height={height * 0.61} rx={height * 0.055} fill="#ffffff" stroke={palette.border} strokeWidth="3" filter="url(#wide-shadow)" />
+                <rect x={width * 0.035} y={height * 0.31} width={width * 0.93} height={height * 0.13} rx={height * 0.05} fill="url(#wide-header)" />
+                <SvgText x={width * 0.5} y={height * 0.395} size={height * 0.055} fill="#ffffff" weight={800}>{landscapeCard.eyebrow} — {landscapeCard.title}</SvgText>
+                <SvgText x={width * 0.25} y={height * 0.67} size={height * 0.19} fill={palette.primary} weight={900}>{landscapeCard.rate}</SvgText>
+                <SvgText x={width * 0.25} y={height * 0.79} size={height * 0.045} fill={palette.dark} weight={700}>سعر العائد</SvgText>
+                <rect x={width * 0.49} y={height * 0.49} width="2" height={height * 0.36} fill="#e2e8f0" />
+                {landscapeDetails.map((line, i) => (
+                  <g key={i} opacity={ease(localFrame, 18 + i * 7, 32 + i * 7)}>
+                    <circle cx={width * 0.91} cy={height * (0.55 + i * 0.085)} r={height * 0.012} fill={palette.primary} />
+                    <SvgText x={width * 0.88} y={height * (0.565 + i * 0.085)} size={height * 0.043} fill="#334155" anchor="end">{line}</SvgText>
+                  </g>
+                ))}
+                {landscapeCard.example && (
+                  <SvgText x={width * 0.70} y={height * 0.86} size={height * 0.032} fill={palette.dark}>{wrapText(landscapeCard.example, 55)[0]}</SvgText>
+                )}
+              </g>
+            )}
+            {frame < cardStart && (
+              <SvgText x={width * 0.5} y={height * 0.65} size={height * 0.065} fill={palette.dark} weight={800}>أحدث البيانات البنكية · آخر تحديث {issueDate}</SvgText>
+            )}
+          </>
+        ) : (
+          <g opacity={outroOpacity}>
+            <rect width={width} height={height} fill="url(#wide-header)" />
+            <image href="/logo.png" x={width * 0.43} y={height * 0.12} width={height * 0.30} height={height * 0.30} preserveAspectRatio="xMidYMid meet" />
+            <SvgText x={width * 0.5} y={height * 0.62} size={height * 0.10} fill="#ffffff" weight={900}>دليلك البنكي</SvgText>
+            <SvgText x={width * 0.5} y={height * 0.75} size={height * 0.055} fill="#ffffff">معلوماتك البنكية في مكان واحد</SvgText>
+            <SvgText x={width * 0.5} y={height * 0.88} size={height * 0.04} fill="#d1fae5">daleelakelbanky.vercel.app</SvgText>
+          </g>
+        )}
+      </svg>
+    );
+  }
+
   const sceneScale = Math.min(width / 1080, height / 1920);
   const sceneX = (width - 1080 * sceneScale) / 2;
   const sceneY = (height - 1920 * sceneScale) / 2;

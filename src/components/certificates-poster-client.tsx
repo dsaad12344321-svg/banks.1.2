@@ -484,7 +484,7 @@ export default function CertificatesPosterClient({
       <PosterVideoStudio
         type="certificates"
         size={settings.size}
-        title="أفضل شهادات الادخار"
+        title={selectedCertificates.length > 0 && selectedCertificates.every((certificate) => certificate.bankName === selectedCertificates[0]?.bankName) ? `شهادات ${selectedCertificates[0]?.bankName}` : "أفضل شهادات الادخار"}
         subtitle="تحديث أسعار العائد"
         issueDate={settings.issueDate}
         theme={settings.theme}

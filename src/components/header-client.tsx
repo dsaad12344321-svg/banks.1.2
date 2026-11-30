@@ -5,71 +5,82 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
 import { useState } from "react";
-import { Download } from "lucide-react";
+import { Download, Menu, X } from "lucide-react";
 
 const navItems = [
   { name: "شهادات الادخار", href: "/" },
   { name: "الودائع", href: "/deposits" },
   { name: "أذون الخزانة", href: "/treasury-bills" },
   { name: "القروض", href: "/loans" },
-  
 ];
 
 export default function HeaderClient() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
-  return (
-    <header className="border-b bg-background relative overflow-hidden">
-      <div className="max-w-7xl mx-auto px-4 h-16 flex items-center gap-4">
+  const isActive = (href: string) =>
+    href === "/" ? pathname === "/" : pathname.startsWith(href);
 
-        {/* Mobile Menu Button (LEFT) */}
+  const closeMenu = () => setOpen(false);
+
+  return (
+    <header className="relative z-30 border-b border-border bg-background">
+      <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6">
         <button
-          onClick={() => setOpen((prev) => !prev)}
-          className="md:hidden inline-flex items-center justify-center rounded-md p-2 text-muted-foreground hover:text-foreground hover:bg-muted"
-          aria-label="Toggle menu"
+          type="button"
+          onClick={() => setOpen((current) => !current)}
+          className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden"
+          aria-label={open ? "إغلاق القائمة" : "فتح القائمة"}
+          aria-expanded={open}
+          aria-controls="mobile-navigation"
         >
-          ☰
+          {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
 
-        {/* Logo */}
-        <Link href="/" className="flex items-center gap-2">
+        <Link
+          href="/"
+          onClick={closeMenu}
+          className="flex shrink-0 items-center gap-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
           <Image
             src="/logo.png"
             alt="دليلك البنكي"
             width={40}
             height={40}
+            priority
           />
-          <span className="font-bold text-lg">دليلك البنكي</span>
+          <span className="text-lg font-bold tracking-tight text-foreground">
+            دليلك البنكي
+          </span>
         </Link>
-          {/* Download APK */}
+
         <Link
           href="/Daleelak-Elbanky.apk"
           download
-          className="p-2 rounded-md hover:bg-muted transition-colors"
-          aria-label="تحميل التطبيق"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          aria-label="تحميل تطبيق دليلك البنكي"
           title="تحميل التطبيق"
         >
           <Download className="h-5 w-5" />
         </Link>
 
-        {/* Desktop Navigation */}
-        <nav className="hidden md:flex items-center gap-6 mr-auto">
+        <nav
+          aria-label="التنقل الرئيسي"
+          className="mr-auto hidden items-center gap-1 md:flex"
+        >
           {navItems.map((item) => {
-            const isActive =
-              item.href === "/"
-                ? pathname === "/"
-                : pathname.startsWith(item.href);
+            const active = isActive(item.href);
 
             return (
               <Link
                 key={item.href}
                 href={item.href}
+                aria-current={active ? "page" : undefined}
                 className={clsx(
-                  "text-sm font-medium transition-colors",
-                  isActive
-                    ? "text-primary"
-                    : "text-muted-foreground hover:text-foreground"
+                  "rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  active
+                    ? "bg-primary/10 text-primary"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 )}
               >
                 {item.name}
@@ -79,51 +90,71 @@ export default function HeaderClient() {
         </nav>
       </div>
 
-      {/* Overlay */}
-      <div
-        onClick={() => setOpen(false)}
-        className={clsx(
-          "fixed inset-0 bg-black/40 z-40 transition-opacity md:hidden",
-          open ? "opacity-100 visible" : "opacity-0 invisible"
-        )}
-      />
+      {open && (
+        <button
+          type="button"
+          aria-label="إغلاق القائمة"
+          tabIndex={-1}
+          onClick={closeMenu}
+          className="fixed inset-0 z-40 cursor-default bg-black/40 md:hidden"
+        />
+      )}
 
-      {/* Mobile Slide Menu (FROM LEFT) */}
-      <div
+      <aside
+        id="mobile-navigation"
+        aria-label="قائمة التنقل"
+        aria-hidden={!open}
         className={clsx(
-          "fixed top-0 left-0 h-full w-64 bg-background border-r shadow-xl z-50 transform transition-transform duration-300 ease-out md:hidden",
-          open ? "translate-x-0" : "-translate-x-full"
+          "fixed inset-y-0 right-0 z-50 w-72 max-w-[85vw] border-l border-border bg-background shadow-xl transition-transform duration-200 ease-out md:hidden",
+          open ? "translate-x-0" : "pointer-events-none translate-x-full"
         )}
       >
-        <div className="h-16 flex items-center px-4 border-b">
-          <span className="font-bold">القائمة</span>
+        <div className="flex h-16 items-center justify-between border-b border-border px-4">
+          <span className="font-bold text-foreground">القائمة</span>
+          <button
+            type="button"
+            onClick={closeMenu}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            aria-label="إغلاق القائمة"
+          >
+            <X className="h-5 w-5" />
+          </button>
         </div>
 
-        <nav className="flex flex-col px-4 py-4 gap-2 text-right">
+        <nav aria-label="التنقل على الهاتف" className="flex flex-col gap-1 p-4">
           {navItems.map((item) => {
-            const isActive =
-              item.href === "/"
-                ? pathname === "/"
-                : pathname.startsWith(item.href);
+            const active = isActive(item.href);
 
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                onClick={() => setOpen(false)}
+                onClick={closeMenu}
+                aria-current={active ? "page" : undefined}
+                tabIndex={open ? 0 : -1}
                 className={clsx(
-                  "text-sm font-medium px-3 py-2 rounded-md transition-colors",
-                  isActive
-                    ? "text-primary bg-muted"
-                    : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                  "rounded-lg px-4 py-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  active
+                    ? "bg-primary/10 text-primary"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 )}
               >
                 {item.name}
               </Link>
             );
           })}
+          <Link
+            href="/Daleelak-Elbanky.apk"
+            download
+            onClick={closeMenu}
+            tabIndex={open ? 0 : -1}
+            className="mt-2 flex items-center gap-2 rounded-lg px-4 py-3 text-sm font-medium text-primary transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Download className="h-4 w-4" />
+            تحميل التطبيق
+          </Link>
         </nav>
-      </div>
+      </aside>
     </header>
   );
 }

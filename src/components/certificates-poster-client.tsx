@@ -9,7 +9,7 @@ import {
 
 import { toPng } from "html-to-image";
 
-import { toast } from "sonner";
+import { toast } from "sonner";\nimport PosterVideoStudio from "@/components/poster-video-studio";
 
 import {
   Bank,
@@ -428,7 +428,7 @@ export default function CertificatesPosterClient({
   =========================== */
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[380px_1fr]">
+    <div className="space-y-8">\n    <div className="grid gap-8 lg:grid-cols-[380px_1fr]">
 
       <CertificateSelection
         banks={settings.banks}

@@ -6,7 +6,7 @@ import { usePosterFit } from "@/hooks/use-poster-fit";
 import { getPosterLayout } from "@/lib/poster-layout";
 
 import { toPng } from "html-to-image";
-import { toast } from "sonner";
+import { toast } from "sonner";\nimport PosterVideoStudio from "@/components/poster-video-studio";
 
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -316,7 +316,7 @@ export default function TreasuryBillsPosterClient() {
   =========================== */
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[380px_1fr]">
+    <div className="space-y-8">\n    <div className="grid gap-8 lg:grid-cols-[380px_1fr]">
 
       {/* =======================================
           Control Panel

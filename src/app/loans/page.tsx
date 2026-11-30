@@ -23,15 +23,15 @@ export const metadata: Metadata = generateSEOMetadata({
 
 export default function LoansPage() {
   return (
-    <div className="min-h-screen bg-background p-4">
-      <div className="max-w-4xl mx-auto">
+    <div className="page-shell">
+      <div className="page-container page-container--narrow">
 
-        <header className="text-center mb-10 pt-8">
-          <h1 className="text-4xl font-bold text-foreground mb-3">
+        <header className="page-header">
+          <h1 className="page-title">
             حاسبة القروض
           </h1>
 
-          <p className="text-muted-foreground text-lg">
+          <p className="page-description">
             احسب القسط الشهري وإجمالي الفوائد وجدول السداد بالتفصيل
           </p>
         </header>

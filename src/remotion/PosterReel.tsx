@@ -219,12 +219,22 @@ export const PosterReel: React.FC<PosterReelProps> = ({
                 <SvgText x={540} y={730} size={54} fill={palette.dark} weight={800}>سعر العائد</SvgText>
                 <SvgText x={540} y={880} size={118} fill={palette.primary} weight={900}>{card.rate}</SvgText>
                 <rect x="150" y="950" width="780" height="4" rx="2" fill="#e2e8f0" />
-                {detailLines.map((line, i) => (
-                  <g key={i} opacity={ease(localFrame, 20 + i * 7, 34 + i * 7)}>
-                    <circle cx="880" cy={1035 + i * 92} r="9" fill={palette.primary} />
-                    <SvgText x={830} y={1047 + i * 92} size={31} fill="#334155" anchor="end">{line}</SvgText>
-                  </g>
-                ))}
+                {detailLines.slice(0, 4).map((line, i) => {
+                  const column = i % 2;
+                  const row = Math.floor(i / 2);
+                  const centerX = column === 0 ? 330 : 750;
+                  const boxX = column === 0 ? 155 : 565;
+                  const boxY = row === 0 ? 1000 : 1230;
+                  const [label, ...valueParts] = line.split(/[:：]/);
+                  const value = valueParts.join(":").trim();
+                  return (
+                    <g key={i} opacity={ease(localFrame, 20 + i * 7, 34 + i * 7)}>
+                      <rect x={boxX} y={boxY} width="360" height="180" rx="28" fill={palette.light} opacity="0.78" stroke={palette.border} strokeWidth="2" />
+                      <SvgText x={centerX} y={boxY + 68} size={31} fill={palette.dark} weight={700}>{label.trim()}</SvgText>
+                      <SvgText x={centerX} y={boxY + 125} size={39} fill={palette.primary} weight={900}>{value || line}</SvgText>
+                    </g>
+                  );
+                })}
                 {exampleLines.length > 0 && (
                   <>
                     <rect x="145" y="1510" width="790" height="130" rx="24" fill={palette.light} opacity="0.9" />

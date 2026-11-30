@@ -9,7 +9,8 @@ import {
 
 import { toPng } from "html-to-image";
 
-import { toast } from "sonner";\nimport PosterVideoStudio from "@/components/poster-video-studio";
+import { toast } from "sonner";
+import PosterVideoStudio from "@/components/poster-video-studio";
 
 import {
   Bank,
@@ -20,6 +21,9 @@ import {
   createPosterBanks,
   getEnabledCertificates,
   generateCaption,
+  generatePracticalExample,
+  getReturnTypeLabel,
+  getPeriodLabel,
 } from "@/lib/certificates-poster";
 
 import CertificateSelection from "@/components/certificate-selection";
@@ -428,7 +432,9 @@ export default function CertificatesPosterClient({
   =========================== */
 
   return (
-    <div className="space-y-8">\n    <div className="grid gap-8 lg:grid-cols-[380px_1fr]">
+    <div className="space-y-8">
+    <div className="space-y-8">
+      <div className="grid gap-8 lg:grid-cols-[380px_1fr]">
 
       <CertificateSelection
         banks={settings.banks}
@@ -475,6 +481,28 @@ export default function CertificatesPosterClient({
         />
       </div>
 
+      </div>
+      <PosterVideoStudio
+        type="certificates"
+        title="أفضل شهادات الادخار"
+        subtitle="تحديث أسعار العائد"
+        issueDate={settings.issueDate}
+        theme={settings.theme}
+        cards={selectedCertificates.map((certificate) => ({
+          id: certificate.id,
+          eyebrow: certificate.bankName,
+          title: certificate.name,
+          logo: certificate.bankLogo,
+          rate: `${certificate.interestRate}%`,
+          details: [
+            `المدة: ${certificate.duration % 12 === 0 ? certificate.duration / 12 + " سنوات" : certificate.duration + " شهر"}`,
+            `دورية الصرف: ${getPeriodLabel(certificate.type)}`,
+            `نوع العائد: ${getReturnTypeLabel(certificate.returnType, certificate.compound)}`,
+            `الحد الأدنى: ${certificate.minAmount.toLocaleString("ar-EG")} جنيه`,
+          ],
+          example: settings.showPracticalExample ? generatePracticalExample(certificate) : undefined,
+        }))}
+      />
     </div>
   );
 }

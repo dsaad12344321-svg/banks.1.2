@@ -6,7 +6,8 @@ import { usePosterFit } from "@/hooks/use-poster-fit";
 import { getPosterLayout } from "@/lib/poster-layout";
 
 import { toPng } from "html-to-image";
-import { toast } from "sonner";\nimport PosterVideoStudio from "@/components/poster-video-studio";
+import { toast } from "sonner";
+import PosterVideoStudio from "@/components/poster-video-studio";
 
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -316,7 +317,9 @@ export default function TreasuryBillsPosterClient() {
   =========================== */
 
   return (
-    <div className="space-y-8">\n    <div className="grid gap-8 lg:grid-cols-[380px_1fr]">
+    <div className="space-y-8">
+    <div className="space-y-8">
+      <div className="grid gap-8 lg:grid-cols-[380px_1fr]">
 
       {/* =======================================
           Control Panel
@@ -854,6 +857,26 @@ export default function TreasuryBillsPosterClient() {
 
       </div>
 
+      </div>
+      <PosterVideoStudio
+        type="treasury"
+        title="أذون الخزانة المصرية"
+        subtitle="العروض المقبولة"
+        issueDate={settings.issueDate}
+        theme={settings.theme}
+        cards={results.map((bill) => ({
+          id: String(bill.days),
+          eyebrow: "أذون الخزانة المصرية",
+          title: `أجل ${bill.days} يوم`,
+          rate: `${bill.rate.toFixed(2)}%`,
+          details: [
+            `صافي الربح: ${bill.netProfit.toLocaleString("ar-EG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} جنيه`,
+            `الضريبة: ${bill.tax.toLocaleString("ar-EG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} جنيه`,
+            `المبلغ المستثمر: ${bill.amount.toLocaleString("ar-EG")} جنيه`,
+            "جميع الحسابات بعد خصم الضريبة",
+          ],
+        }))}
+      />
     </div>
   );
 }

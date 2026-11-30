@@ -227,12 +227,6 @@ export const PosterReel: React.FC<PosterReelProps> = ({
                 {wrapText(card.title, 30).slice(0, 2).map((line, i) => (
                   <SvgText key={i} x={590} y={390 + i * 52} size={40} fill="#ffffff" weight={800}>{line}</SvgText>
                 ))}
-                {card.logo && (
-                  <>
-                    <circle cx="540" cy="340" r="82" fill="#ffffff" opacity="0.98" />
-                    <image href={card.logo} x="465" y="265" width="150" height="150" preserveAspectRatio="xMidYMid meet" />
-                  </>
-                )}
                 <SvgText x={540} y={730} size={54} fill={palette.dark} weight={800}>سعر العائد</SvgText>
                 <SvgText x={540} y={880} size={118} fill={palette.primary} weight={900}>{card.rate}</SvgText>
                 <rect x="150" y="950" width="780" height="4" rx="2" fill="#e2e8f0" />

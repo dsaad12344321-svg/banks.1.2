@@ -116,6 +116,7 @@ export default function HeaderClient() {
             onClick={closeMenu}
             className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             aria-label="إغلاق القائمة"
+            tabIndex={open ? 0 : -1}
           >
             <X className="h-5 w-5" />
           </button>

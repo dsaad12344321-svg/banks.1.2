@@ -60,21 +60,21 @@ export default async function DepositsPage() {
   const { banks, loading, error } = await getDepositsData();
 
   return (
-    <div className="min-h-screen bg-background p-4">
-      <div className="max-w-7xl mx-auto">
+    <div className="page-shell">
+      <div className="page-container">
 
-        <header className="text-center mb-8 pt-8">
-          <h1 className="text-4xl font-bold mb-2">
+        <header className="page-header">
+          <h1 className="page-title">
             ودائع البنوك المصرية
           </h1>
 
-          <p className="text-muted-foreground text-lg">
+          <p className="page-description">
             قارن أفضل الودائع البنكية واحسب أرباحك بسهولة
           </p>
         </header>
 
         <section className="mb-12">
-          <h2 className="text-2xl font-bold text-center mb-6">
+          <h2 className="section-heading">
             قائمة الودائع
           </h2>
 

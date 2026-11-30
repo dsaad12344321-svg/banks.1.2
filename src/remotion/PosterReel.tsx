@@ -100,7 +100,13 @@ export const PosterReel: React.FC<PosterReelProps> = ({
   const detailLines = card?.details.flatMap((detail) => wrapText(detail, 38)).slice(0, 5) ?? [];
   const exampleLines = card?.example ? wrapText(card.example, 52).slice(0, 3) : [];
 
-  const isLandscape = width / height > 1.2;
+// Relative layout helpers: every design measurement is expressed as a percentage
+  // of the original 1080 × 1920 portrait design canvas.
+  const X = (percent: number) => 1080 * percent / 100;
+  const Y = (percent: number) => 1920 * percent / 100;
+  const FONT = (percent: number) => 1920 * percent / 100;
+
+    const isLandscape = width / height > 1.2;
 
   if (isLandscape) {
     const landscapeOutro = frame >= outroStart;
@@ -175,12 +181,6 @@ export const PosterReel: React.FC<PosterReelProps> = ({
       </svg>
     );
   }
-
-  // Relative layout helpers: every design measurement is expressed as a percentage
-  // of the original 1080 × 1920 portrait design canvas.
-  const X = (percent: number) => 1080 * percent / 100;
-  const Y = (percent: number) => 1920 * percent / 100;
-  const FONT = (percent: number) => 1920 * percent / 100;
 
   const sceneScale = Math.min(width / 1080, height / 1920);
   const sceneX = (width - 1080 * sceneScale) / 2;

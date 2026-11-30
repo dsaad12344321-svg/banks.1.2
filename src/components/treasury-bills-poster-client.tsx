@@ -318,7 +318,6 @@ export default function TreasuryBillsPosterClient() {
 
   return (
     <div className="space-y-8">
-    <div className="space-y-8">
       <div className="grid gap-8 lg:grid-cols-[380px_1fr]">
 
       {/* =======================================

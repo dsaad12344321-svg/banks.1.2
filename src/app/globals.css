@@ -86,3 +86,38 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+
+@layer components {
+  .page-shell {
+    @apply min-h-screen bg-background px-4 py-8 sm:px-6 lg:py-10;
+  }
+
+  .page-container {
+    @apply mx-auto w-full max-w-7xl;
+  }
+
+  .page-container--narrow {
+    @apply max-w-4xl;
+  }
+
+  .page-header {
+    @apply mx-auto mb-10 max-w-3xl pt-2 text-center;
+  }
+
+  .page-title {
+    @apply text-3xl font-bold tracking-tight text-foreground sm:text-4xl;
+  }
+
+  .page-description {
+    @apply mt-3 text-base leading-8 text-muted-foreground sm:text-lg;
+  }
+
+  .section-heading {
+    @apply mb-6 text-center text-xl font-bold text-foreground sm:text-2xl;
+  }
+
+  .page-section {
+    @apply mb-12;
+  }
+}

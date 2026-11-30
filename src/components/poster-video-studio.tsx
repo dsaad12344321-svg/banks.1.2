@@ -48,7 +48,7 @@ export default function PosterVideoStudio(props: PosterVideoStudioProps) {
       // every weight used by the reel so the exported MP4 matches the preview.
       await Promise.all(
         ["400", "500", "700", "800", "900"].map((weight) =>
-          document.fonts.load(`${weight} 32px Cairo`)
+          document.fonts.load(`${weight} 32px Cairo`).catch(() => [])
         )
       );
       await document.fonts.ready;

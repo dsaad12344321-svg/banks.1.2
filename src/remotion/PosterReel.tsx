@@ -100,13 +100,13 @@ export const PosterReel: React.FC<PosterReelProps> = ({
   const detailLines = card?.details.flatMap((detail) => wrapText(detail, 38)).slice(0, 5) ?? [];
   const exampleLines = card?.example ? wrapText(card.example, 52).slice(0, 3) : [];
 
-// Relative layout helpers: every design measurement is expressed as a percentage
-  // of the original 1080 × 1920 portrait design canvas.
-  const X = (percent: number) => 1080 * percent / 100;
-  const Y = (percent: number) => 1920 * percent / 100;
-  const FONT = (percent: number) => 1920 * percent / 100;
+// Responsive layout helpers: percentages are calculated from the
+  // actual composition dimensions selected in the Reel studio.
+  const X = (percent: number) => width * percent / 100;
+  const Y = (percent: number) => height * percent / 100;
+  const FONT = (percent: number) => height * percent / 100;
 
-    const isLandscape = width / height > 1.2;
+  const isLandscape = width / height > 1.2;
 
   if (isLandscape) {
     const landscapeOutro = frame >= outroStart;
@@ -182,15 +182,9 @@ export const PosterReel: React.FC<PosterReelProps> = ({
     );
   }
 
-  const sceneScale = Math.min(width / 1080, height / 1920);
-  const sceneX = (width - 1080 * sceneScale) / 2;
-  const sceneY = (height - 1920 * sceneScale) / 2;
-
   return (
-    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} style={{ backgroundColor: "#ecfdf5" }}>
-      <rect width={width} height={height} fill="#ecfdf5" />
-      <g transform={`translate(${sceneX} ${sceneY}) scale(${sceneScale})`}>
-        <defs>
+    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" style={{ backgroundColor: "#ecfdf5" }}>
+      <defs>
           <linearGradient id="reel-bg" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stopColor="#f0fdf4" />
             <stop offset="100%" stopColor={palette.light} />
@@ -200,7 +194,7 @@ export const PosterReel: React.FC<PosterReelProps> = ({
             <stop offset="100%" stopColor={palette.primary} />
           </linearGradient>
           <filter id="soft-shadow" x="-30%" y="-30%" width="160%" height="160%">
-            <feDropShadow dx="0" dy="12" stdDeviation="18" floodColor="#064e3b" floodOpacity="0.13" />
+            <feDropShadow dx="0" dy={height * 0.00625} stdDeviation={height * 0.009375} floodColor="#064e3b" floodOpacity="0.13" />
           </filter>
         </defs>
         <rect width={X(100.00000)} height={Y(100.00000)} fill="url(#reel-bg)" />
@@ -223,9 +217,9 @@ export const PosterReel: React.FC<PosterReelProps> = ({
               <SvgText x={X(50.00000)} y={Y(50.52083)} size={FONT(3.02083)} fill={palette.dark} weight={800}>{issueDate}</SvgText>
               <g opacity={ease(frame, 2 * fps, 3 * fps)} transform={`translate(0 ${(1 - hookProgress) * Y(1.77083)})`}>
                 <rect x={X(11.57407)} y={Y(56.51042)} width={X(76.85185)} height={Y(15.62500)} rx={Y(2.18750)} fill="#ffffff" opacity="0.96" filter="url(#soft-shadow)" />
-                <SvgText x={X(50.00000)} y={Y(61.45833)} size={49 + hookProgress * 9} fill={palette.dark} weight={900}>قبل ما تربط فلوسك…</SvgText>
+                <SvgText x={X(50.00000)} y={Y(61.45833)} size={FONT(2.55208) + hookProgress * FONT(0.46875)} fill={palette.dark} weight={900}>قبل ما تربط فلوسك…</SvgText>
                 <SvgText x={X(50.00000)} y={Y(65.10417)} size={49 + hookProgress * 9} fill={palette.primary} weight={900}>شوف العائد اللي يناسبك!</SvgText>
-                <SvgText x={X(50.00000)} y={Y(68.75000)} size={31 + hookProgress * 3} fill="#475569" weight={700}>قارن العائد والمدة ودورية الصرف</SvgText>
+                <SvgText x={X(50.00000)} y={Y(68.75000)} size={FONT(1.61458) + hookProgress * FONT(0.15625)} fill="#475569" weight={700}>قارن العائد والمدة ودورية الصرف</SvgText>
               </g>
             </g>
 
@@ -286,7 +280,6 @@ export const PosterReel: React.FC<PosterReelProps> = ({
             <SvgText x={X(50.00000)} y={Y(67.70833)} size={FONT(1.45833)} fill="#d1fae5">daleelakelbanky.vercel.app</SvgText>
           </g>
         )}
-        </g>
     </svg>
   );
 };

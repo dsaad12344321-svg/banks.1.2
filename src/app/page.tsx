@@ -227,22 +227,22 @@ export default async function Home() {
         />
       ))}
 
-      <div className="min-h-screen bg-background p-4">
-        <div className="max-w-7xl mx-auto">
+      <div className="page-shell">
+        <div className="page-container">
           {/* Header */}
-          <header className="text-center mb-8 pt-8">
+          <header className="page-header">
 
-            <h1 className="text-4xl font-bold text-foreground mb-2">
+            <h1 className="page-title">
               شهادات ادخار البنوك المصرية
             </h1>
-            <p className="text-muted-foreground text-lg">
+            <p className="page-description">
               استكشف أفضل شهادات الادخار واحسب أرباحك بسهولة
             </p>
           </header>
 
           {/* Banks */}
           <section id="banks" className="mb-12">
-            <h2 className="text-2xl font-bold text-foreground mb-6 text-center">
+            <h2 className="section-heading">
               قائمة البنوك
             </h2>
 

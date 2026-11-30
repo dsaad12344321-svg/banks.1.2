@@ -139,7 +139,7 @@ export const PosterReel: React.FC<PosterReelProps> = ({
             {landscapeCard && frame >= cardStart && (
               <g opacity={ease(localFrame, 0, 14)} transform={`translate(0 ${(1 - cardProgress) * height * 0.0558})`}>
                 <rect x={width * 0.035} y={height * 0.31} width={width * 0.93} height={height * 0.61} rx={height * 0.055} fill="#ffffff" stroke={palette.border} strokeWidth={height * 0.0048} filter="url(#wide-shadow)" />
-                <rect x={0} y={height * 0.31} width={width} height={height * 0.13} rx={height * 0.045} fill="url(#wide-header)" />
+                <rect x={X(0.00000)} y={height * 0.31} width={width} height={height * 0.13} rx={height * 0.045} fill="url(#wide-header)" />
                 {landscapeCard.logo && (
                   <>
                     <circle cx={width * 0.105} cy={height * 0.375} r={height * 0.052} fill="#ffffff" />
@@ -215,17 +215,17 @@ export const PosterReel: React.FC<PosterReelProps> = ({
               <image href="/logo.png" x={X(43.98148)} y={Y(11.19792)} width={X(12.03704)} height={Y(6.77083)} preserveAspectRatio="xMidYMid meet" />
               <g transform={`translate(0 ${(1 - introProgress) * Y(2.86458)})`} opacity={introProgress}>
                 {titleLines.slice(0, 3).map((line, i) => (
-                  <SvgText key={i} x={540} y={500 + i * 72} size={FONT(3.02083)} fill="#ffffff" weight={800}>{line}</SvgText>
+                  <SvgText key={i} x={X(50.00000)} y={Y(26.04167) + i * Y(3.75000)} size={FONT(3.02083)} fill="#ffffff" weight={800}>{line}</SvgText>
                 ))}
-                <SvgText x={540} y={730} size={FONT(1.87500)} fill="#ffffff" opacity={0.92}>{subtitle}</SvgText>
+                <SvgText x={X(50.00000)} y={Y(38.02083)} size={FONT(1.87500)} fill="#ffffff" opacity={Y(0.04792)}>{subtitle}</SvgText>
               </g>
-              <SvgText x={540} y={890} size={FONT(1.56250)} fill="#64748b">آخر تحديث</SvgText>
-              <SvgText x={540} y={970} size={FONT(3.02083)} fill={palette.dark} weight={800}>{issueDate}</SvgText>
+              <SvgText x={X(50.00000)} y={Y(46.35417)} size={FONT(1.56250)} fill="#64748b">آخر تحديث</SvgText>
+              <SvgText x={X(50.00000)} y={Y(50.52083)} size={FONT(3.02083)} fill={palette.dark} weight={800}>{issueDate}</SvgText>
               <g opacity={ease(frame, 2 * fps, 3 * fps)} transform={`translate(0 ${(1 - hookProgress) * Y(1.77083)})`}>
                 <rect x={X(11.57407)} y={Y(56.51042)} width={X(76.85185)} height={Y(15.62500)} rx={Y(2.18750)} fill="#ffffff" opacity="0.96" filter="url(#soft-shadow)" />
-                <SvgText x={540} y={1180} size={49 + hookProgress * 9} fill={palette.dark} weight={900}>قبل ما تربط فلوسك…</SvgText>
-                <SvgText x={540} y={1250} size={49 + hookProgress * 9} fill={palette.primary} weight={900}>شوف العائد اللي يناسبك!</SvgText>
-                <SvgText x={540} y={1320} size={31 + hookProgress * 3} fill="#475569" weight={700}>قارن العائد والمدة ودورية الصرف</SvgText>
+                <SvgText x={X(50.00000)} y={Y(61.45833)} size={49 + hookProgress * 9} fill={palette.dark} weight={900}>قبل ما تربط فلوسك…</SvgText>
+                <SvgText x={X(50.00000)} y={Y(65.10417)} size={49 + hookProgress * 9} fill={palette.primary} weight={900}>شوف العائد اللي يناسبك!</SvgText>
+                <SvgText x={X(50.00000)} y={Y(68.75000)} size={31 + hookProgress * 3} fill="#475569" weight={700}>قارن العائد والمدة ودورية الصرف</SvgText>
               </g>
             </g>
 
@@ -239,12 +239,12 @@ export const PosterReel: React.FC<PosterReelProps> = ({
                     <image href={card.logo} x={X(9.25926)} y={Y(14.58333)} width={X(14.81481)} height={Y(8.33333)} preserveAspectRatio="xMidYMid meet" />
                   </>
                 )}
-                <SvgText x={590} y={310} size={FONT(1.82292)} fill="#ffffff" weight={700}>{card.eyebrow}</SvgText>
+                <SvgText x={X(54.62963)} y={Y(16.14583)} size={FONT(1.82292)} fill="#ffffff" weight={700}>{card.eyebrow}</SvgText>
                 {wrapText(card.title, 30).slice(0, 2).map((line, i) => (
-                  <SvgText key={i} x={590} y={390 + i * 52} size={FONT(2.08333)} fill="#ffffff" weight={800}>{line}</SvgText>
+                  <SvgText key={i} x={X(54.62963)} y={Y(20.31250) + i * Y(2.70833)} size={FONT(2.08333)} fill="#ffffff" weight={800}>{line}</SvgText>
                 ))}
-                <SvgText x={540} y={730} size={FONT(2.81250)} fill={palette.dark} weight={800}>سعر العائد</SvgText>
-                <SvgText x={540} y={880} size={FONT(6.14583)} fill={palette.primary} weight={900}>{card.rate}</SvgText>
+                <SvgText x={X(50.00000)} y={Y(38.02083)} size={FONT(2.81250)} fill={palette.dark} weight={800}>سعر العائد</SvgText>
+                <SvgText x={X(50.00000)} y={Y(45.83333)} size={FONT(6.14583)} fill={palette.primary} weight={900}>{card.rate}</SvgText>
                 <rect x={X(13.88889)} y={Y(49.47917)} width={X(72.22222)} height={Y(0.20833)} rx={Y(0.10417)} fill="#e2e8f0" />
                 {detailLines.slice(0, 4).map((line, i) => {
                   const column = i % 2;
@@ -266,7 +266,7 @@ export const PosterReel: React.FC<PosterReelProps> = ({
                   <>
                     <rect x={X(13.42593)} y={Y(78.64583)} width={X(73.14815)} height={Y(6.77083)} rx={Y(1.25000)} fill={palette.light} opacity="0.9" />
                     {exampleLines.map((line, i) => (
-                      <SvgText key={i} x={540} y={1555 + i * 35} size={FONT(1.19792)} fill={palette.dark}>{line}</SvgText>
+                      <SvgText key={i} x={X(50.00000)} y={Y(80.98958) + i * Y(1.82292)} size={FONT(1.19792)} fill={palette.dark}>{line}</SvgText>
                     ))}
                   </>
                 )}
@@ -280,10 +280,10 @@ export const PosterReel: React.FC<PosterReelProps> = ({
             <rect x={X(0.00000)} y={Y(0.00000)} width={X(100.00000)} height={Y(100.00000)} fill="url(#reel-header)" />
             <circle cx={X(50.00000)} cy={Y(31.25000)} r={Y(9.37500)} fill="#ffffff" />
             <image href="/logo.png" x={X(39.81481)} y={Y(25.52083)} width={X(20.37037)} height={Y(11.45833)} preserveAspectRatio="xMidYMid meet" />
-            <SvgText x={540} y={930} size={FONT(3.33333)} fill="#ffffff" weight={900}>دليلك البنكي</SvgText>
-            <SvgText x={540} y={1030} size={FONT(1.87500)} fill="#ffffff">معلوماتك البنكية في مكان واحد</SvgText>
-            <SvgText x={540} y={1190} size={FONT(1.66667)} fill="#ffffff">تابعنا لمعرفة أحدث العوائد</SvgText>
-            <SvgText x={540} y={1300} size={FONT(1.45833)} fill="#d1fae5">daleelakelbanky.vercel.app</SvgText>
+            <SvgText x={X(50.00000)} y={Y(48.43750)} size={FONT(3.33333)} fill="#ffffff" weight={900}>دليلك البنكي</SvgText>
+            <SvgText x={X(50.00000)} y={Y(53.64583)} size={FONT(1.87500)} fill="#ffffff">معلوماتك البنكية في مكان واحد</SvgText>
+            <SvgText x={X(50.00000)} y={Y(61.97917)} size={FONT(1.66667)} fill="#ffffff">تابعنا لمعرفة أحدث العوائد</SvgText>
+            <SvgText x={X(50.00000)} y={Y(67.70833)} size={FONT(1.45833)} fill="#d1fae5">daleelakelbanky.vercel.app</SvgText>
           </g>
         )}
         </g>

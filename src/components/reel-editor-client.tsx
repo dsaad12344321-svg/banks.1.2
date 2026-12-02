@@ -137,11 +137,11 @@ const initialScene: ReelScene = {
 };
 
 const AUDIO_PRESETS = [
-  { name: "Siren Call", src: "https://www.dropbox.com/scl/fi/pvke4nz2xsua5jp1djgc9/siren-call.mp3?rlkey=yzjbv1j8zppcwvb706xitpbw8&st=l1fcytj4&dl=1" },
-  { name: "Winding Path Home", src: "https://www.dropbox.com/scl/fi/aw29zguobss412tomtcty/winding-path-home.mp3?rlkey=wz6id6qwvp6l2bdfmojyx6rr0&st=ygdghsms&dl=1" },
-  { name: "Executive Highrise", src: "https://www.dropbox.com/scl/fi/zk4uc5veqaf2z4ktue0y7/executive-highrise.mp3?rlkey=00w8eencew4jo3d18yicvifmq&st=p5atxb0v&dl=1" },
+  { name: "Siren Call", src: "https://dl.dropboxusercontent.com/scl/fi/pvke4nz2xsua5jp1djgc9/siren-call.mp3?rlkey=yzjbv1j8zppcwvb706xitpbw8&st=l1fcytj4&dl=1" },
+  { name: "Winding Path Home", src: "https://dl.dropboxusercontent.com/scl/fi/aw29zguobss412tomtcty/winding-path-home.mp3?rlkey=wz6id6qwvp6l2bdfmojyx6rr0&st=ygdghsms&dl=1" },
+  { name: "Executive Highrise", src: "https://dl.dropboxusercontent.com/scl/fi/zk4uc5veqaf2z4ktue0y7/executive-highrise.mp3?rlkey=00w8eencew4jo3d18yicvifmq&st=p5atxb0v&dl=1" },
 ];
-const KEYBOARD_SOUND = { name: "Keyboard Typing", src: "https://www.dropbox.com/scl/fi/z74thyrgt7u26csq3hm5a/mixkit-keyboard-typing-1386.wav?rlkey=n12d6fyx2v4h9axaaplk1gpsb&st=svv4bgv0&dl=1" };
+const KEYBOARD_SOUND = { name: "Keyboard Typing", src: "https://dl.dropboxusercontent.com/scl/fi/z74thyrgt7u26csq3hm5a/mixkit-keyboard-typing-1386.wav?rlkey=n12d6fyx2v4h9axaaplk1gpsb&st=svv4bgv0&dl=1" };
 const uid = () => `layer-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 const download = (name: string, content: string, type: string) => {
   const url = URL.createObjectURL(new Blob([content], { type }));

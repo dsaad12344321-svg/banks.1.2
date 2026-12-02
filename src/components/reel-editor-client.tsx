@@ -621,6 +621,16 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
               </div>)}
             </div>
           </div>
+          <div className="mt-3 rounded-lg border border-violet-800/70 bg-violet-950/20 p-3">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><strong className="text-sm text-violet-200">③ مسار المؤثرات — اسحب المؤثر إلى توقيت ظهوره</strong><span className="text-[10px] text-slate-400">العنصر المحدد: {selected?.name ?? "لا يوجد"}</span></div>
+            <div className="mb-2 flex flex-wrap gap-2">
+              {(["fade","rise","zoom","typewriter","glitch","shake","ken-burns","bounce","flash"] as const).map(effect=><button key={effect} draggable onDragStart={e=>{e.dataTransfer.setData("application/x-reel-effect",effect);e.dataTransfer.effectAllowed="copy";}} className="rounded-md border border-violet-700 bg-violet-900/60 px-2 py-1 text-[10px] font-bold hover:bg-violet-800">{({fade:"Fade",rise:"Rise",zoom:"Zoom",typewriter:"Typewriter",glitch:"Glitch",shake:"Shake","ken-burns":"Ken Burns",bounce:"Bounce",flash:"Flash"} as Record<string,string>)[effect]}</button>)}
+            </div>
+            <div className="relative min-h-11 rounded border border-dashed border-violet-600 bg-slate-900/80" onDragOver={e=>{e.preventDefault();e.dataTransfer.dropEffect="copy";}} onDrop={e=>{e.preventDefault();const effect=e.dataTransfer.getData("application/x-reel-effect") as ReelLayer["animation"];if(!selectedId||!scene.layers.some(l=>l.id===selectedId))return;const rect=e.currentTarget.getBoundingClientRect();const start=Math.max(0,Math.min(scene.duration-0.1,((e.clientX-rect.left)/rect.width)*scene.duration));setScene(s=>({...s,layers:s.layers.map(l=>l.id===selectedId?{...l,animation:effect,start,duration:Math.max(0.1,Math.min(l.duration,s.duration-start))}:l)}));}}>
+              {scene.layers.filter(l=>l.animation!=="none").length===0?<span className="flex min-h-11 items-center justify-center text-[10px] text-slate-500">اسحب مؤثرًا هنا لتطبيقه على الطبقة المحددة</span>:scene.layers.filter(l=>l.animation!=="none").map(layer=><button key={layer.id} onClick={()=>setSelectedId(layer.id)} title={layer.name} className="absolute inset-y-1 truncate rounded bg-violet-600 px-2 text-[10px] font-bold text-white" style={{left:`${layer.start/scene.duration*100}%`,width:`${Math.max(3,layer.duration/scene.duration*100)}%`}}>{layer.animation} · {layer.name}</button>)}
+            </div>
+            <p className="mt-1 text-[10px] text-slate-500">يُربط المؤثر بالطبقة المحددة لحظة إسقاطه؛ اضغط على أي مقطع مؤثر لتحديد طبقته وتعديلها.</p>
+          </div>
           {playing && <PlaybackTicker duration={scene.duration} initialTime={playhead} onTick={tickPlayhead} onDone={stopPlayback}/>} 
         </section>
 

@@ -12,7 +12,6 @@ const navItems = [
   { name: "الودائع", href: "/deposits" },
   { name: "أذون الخزانة", href: "/treasury-bills" },
   { name: "القروض", href: "/loans" },
-  { name: "محرر الريلز", href: "/reel-editor" },
   
 ];
 

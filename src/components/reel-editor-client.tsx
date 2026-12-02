@@ -4,6 +4,35 @@ import React, { useMemo, useRef, useState } from "react";
 import type { ReelLayer, ReelScene, ReelLayerType } from "@/lib/reel-editor-types";
 import { EditableReel } from "@/remotion/EditableReel";
 import { getReelAnimation } from "@/lib/reel-animation";
+import type { ReelCardData } from "@/remotion/PosterReel";
+
+type PosterData = { type: "certificates" | "deposits" | "treasury"; title: string; subtitle: string; issueDate: string; theme: string; size: string; cards: ReelCardData[] };
+function sceneFromPoster(data: PosterData): ReelScene {
+  const colors: Record<string, string> = { green:"#065f46", blue:"#075985", purple:"#5b21b6", orange:"#9a3412", red:"#9f1239", dark:"#020617" };
+  const primary: Record<string, string> = { green:"#059669", blue:"#0284c7", purple:"#7c3aed", orange:"#ea580c", red:"#e11d48", dark:"#10b981" };
+  const dark = colors[data.theme] ?? colors.green, accent = primary[data.theme] ?? primary.green;
+  const n = Math.max(1, data.cards.length), gap = 16, h = Math.max(140, Math.min(300, (1110-gap*(n-1))/n));
+  const compact = h < 220;
+  const layers: ReelLayer[] = [
+    {id:"poster-bg",name:"خلفية البوستر",type:"rect",x:0,y:0,width:1080,height:1920,fill:"#f8fafc",opacity:1,rotation:0,visible:true,start:0,duration:12,animation:"none"},
+    {id:"poster-head",name:"خلفية العنوان",type:"rect",x:0,y:0,width:1080,height:590,fill:dark,opacity:1,rotation:0,visible:true,start:0,duration:12,animation:"none"},
+    {id:"poster-brand",name:"اسم الصفحة",type:"text",x:50,y:65,width:980,height:80,text:"دليلك البنكي",fill:"#ffffff",fontSize:48,fontWeight:800,opacity:1,rotation:0,visible:true,start:0,duration:12,animation:"none"},
+    {id:"poster-title",name:"عنوان البوستر",type:"text",x:45,y:205,width:990,height:140,text:data.title,fill:"#ffffff",fontSize:60,fontWeight:900,opacity:1,rotation:0,visible:true,start:0,duration:12,animation:"none"},
+    {id:"poster-subtitle",name:"العنوان الفرعي",type:"text",x:55,y:365,width:970,height:80,text:data.subtitle,fill:"#d1fae5",fontSize:35,fontWeight:600,opacity:1,rotation:0,visible:true,start:0,duration:12,animation:"none"},
+    {id:"poster-date",name:"تاريخ التحديث",type:"text",x:55,y:490,width:970,height:55,text:"تاريخ التحديث: "+data.issueDate,fill:"#ffffff",fontSize:27,fontWeight:600,opacity:1,rotation:0,visible:true,start:0,duration:12,animation:"none"}
+  ];
+  data.cards.forEach((c,i)=>{const y=625+i*(h+gap),p="poster-card-"+i; const fs=compact?18:23;
+    layers.push(
+      {id:p+"-bg",name:"خلفية "+c.title,type:"rect",x:55,y,width:970,height:h,fill:"#ffffff",opacity:1,rotation:0,visible:true,start:0,duration:12,animation:"none",radius:24},
+      {id:p+"-eyebrow",name:"البنك أو التصنيف — "+c.title,type:"text",x:80,y:y+12,width:920,height:compact?30:38,text:c.eyebrow,fill:dark,fontSize:compact?19:26,fontWeight:700,opacity:1,rotation:0,visible:true,start:0,duration:12,animation:"none"},
+      {id:p+"-title",name:"اسم المنتج — "+c.title,type:"text",x:80,y:y+(compact?44:58),width:920,height:compact?40:52,text:c.title,fill:"#0f172a",fontSize:compact?23:31,fontWeight:800,opacity:1,rotation:0,visible:true,start:0,duration:12,animation:"none"},
+      {id:p+"-rate",name:"العائد — "+c.title,type:"text",x:80,y:y+(compact?85:120),width:920,height:compact?48:72,text:c.rate,fill:accent,fontSize:compact?36:54,fontWeight:900,opacity:1,rotation:0,visible:true,start:0,duration:12,animation:"none"},
+      {id:p+"-details",name:"التفاصيل — "+c.title,type:"text",x:80,y:y+(compact?132:195),width:920,height:Math.max(28,h-(compact?135:200)),text:c.details.join("  •  ")+(c.example?"  •  "+c.example:""),fill:"#334155",fontSize:fs,fontWeight:600,opacity:1,rotation:0,visible:true,start:0,duration:12,animation:"none"}
+    );
+  });
+  layers.push({id:"poster-footer",name:"رابط الموقع",type:"text",x:40,y:1835,width:1000,height:50,text:"daleelakelbanky.vercel.app",fill:dark,fontSize:27,fontWeight:700,opacity:1,rotation:0,visible:true,start:0,duration:12,animation:"none"});
+  return {version:1,width:1080,height:1920,fps:30,duration:12,background:"#f8fafc",layers};
+}
 
 const initialScene: ReelScene = {
   version: 1, width: 1080, height: 1920, fps: 30, duration: 12, background: "#ecfdf5",

@@ -2,6 +2,7 @@
 
 import React, { useMemo, useRef, useState } from "react";
 import type { ReelLayer, ReelScene, ReelLayerType } from "@/lib/reel-editor-types";
+import { EditableReel } from "@/remotion/EditableReel";
 
 const initialScene: ReelScene = {
   version: 1, width: 1080, height: 1920, fps: 30, duration: 12, background: "#ecfdf5",
@@ -31,6 +32,8 @@ export default function ReelEditorClient() {
   const [playhead, setPlayhead] = useState(0);
   const [zoom, setZoom] = useState(0.34);
   const [playing, setPlaying] = useState(false);
+  const [rendering, setRendering] = useState(false);
+  const [renderProgress, setRenderProgress] = useState(0);
   const tickPlayhead = React.useCallback((value: number) => setPlayhead(value), []);
   const stopPlayback = React.useCallback(() => setPlaying(false), []);
   const [drag, setDrag] = useState<{ id: string; x: number; y: number; startX: number; startY: number } | null>(null);
@@ -81,6 +84,25 @@ export default function ReelEditorClient() {
     }; img.src = url;
   };
   const exportProject = () => download("daleelak-reel-project.json", JSON.stringify(scene, null, 2), "application/json");
+  const exportMp4 = async () => {
+    if (rendering) return;
+    setRendering(true); setRenderProgress(0);
+    try {
+      const { renderMediaOnWeb } = await import("@remotion/web-renderer");
+      const result = await renderMediaOnWeb({
+        composition: { id: "DaleelakEditableReel", component: EditableReel, durationInFrames: Math.ceil(scene.duration * scene.fps), fps: scene.fps, width: scene.width, height: scene.height },
+        inputProps: { scene },
+        videoBitrate: "high",
+        onProgress: ({ progress }) => setRenderProgress(Math.round(progress * 100)),
+      });
+      const blob = await result.getBlob();
+      const url = URL.createObjectURL(blob); const a = document.createElement("a");
+      a.href = url; a.download = "daleelak-reel.mp4"; a.click(); URL.revokeObjectURL(url);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      alert("تعذر تصدير الفيديو في هذا المتصفح. جرّب Chrome أو حدّث المتصفح. التفاصيل: " + message);
+    } finally { setRendering(false); }
+  };
   const importProject = (file?: File) => {
     if (!file) return;
     const reader = new FileReader(); reader.onload = () => {
@@ -112,6 +134,7 @@ export default function ReelEditorClient() {
           <button className="rounded-lg border border-slate-700 px-3 py-2 text-sm hover:bg-slate-800" onClick={() => importRef.current?.click()}>فتح مشروع</button>
           <button className="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-bold hover:bg-emerald-500" onClick={exportSvg}>تصدير SVG لـ Canva</button>
           <button className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-bold hover:bg-blue-500" onClick={exportPng}>تصدير PNG</button>
+          <button disabled={rendering} className="rounded-lg bg-rose-600 px-3 py-2 text-sm font-bold hover:bg-rose-500 disabled:opacity-50" onClick={exportMp4}>{rendering ? `جاري إنشاء MP4 ${renderProgress}%` : "تحويل إلى MP4"}</button>
         </div>
       </header>
       <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={e => onImage(e.target.files?.[0])}/>
@@ -164,7 +187,7 @@ export default function ReelEditorClient() {
           </div>}
         </aside>
       </div>
-      <p className="mt-4 text-xs leading-6 text-slate-400">ملاحظة: حفظ JSON يحتفظ بطبقات المشروع وإعداداتها. تصدير SVG/PNG يخرج الإطار الحالي؛ استيراد SVG إلى Canva قد يحافظ على العناصر كرسومات قابلة للتفكيك جزئيًا، لكن الحركات لا تنتقل. تصدير MP4 من هذا المحرر يحتاج ربط مرحلة الرندر النهائية بمحرك Remotion.</p>
+      <p className="mt-4 text-xs leading-6 text-slate-400">ملاحظة: حفظ JSON يحتفظ بطبقات المشروع وإعداداتها. تصدير SVG/PNG يخرج الإطار الحالي؛ استيراد SVG إلى Canva قد يحافظ على العناصر كرسومات قابلة للتفكيك جزئيًا، لكن الحركات لا تنتقل. تصدير MP4 يتم داخل المتصفح بمحرك Remotion، ويعتمد نجاحه على دعم المتصفح لـ WebCodecs والذاكرة المتاحة.</p>
     </div>
     <style jsx>{`.control{width:100%;border:1px solid #475569;background:#1e293b;border-radius:8px;padding:8px;color:#f8fafc}.control:focus{outline:2px solid #10b981} input[type=range]{accent-color:#10b981}`}</style>
   </main>;

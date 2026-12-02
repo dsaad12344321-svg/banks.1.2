@@ -503,7 +503,7 @@ export default function DepositsPosterClient({
           example: settings.showPracticalExample ? generatePracticalExample(deposit) : undefined,
         }))}
       />
-      <PosterReelEditor />
+      <PosterReelEditor type="deposits" size={settings.size} title={selectedDeposits.length > 0 && selectedDeposits.every((deposit) => deposit.bankName === selectedDeposits[0]?.bankName) ? `ودائع ${selectedDeposits[0]?.bankName}` : "أفضل الودائع البنكية"} subtitle={"تحديث أسعار عوائد الودائع"} issueDate={settings.issueDate} theme={settings.theme} cards={selectedDeposits.map((deposit) => ({ id: deposit.id, eyebrow: deposit.bankName, title: deposit.name, logo: deposit.bankLogo, rate: `${deposit.interestRate}%`, details: [`المدة: ${deposit.duration % 12 === 0 ? deposit.duration / 12 + " سنوات" : deposit.duration + " شهر"}`, `دورية الصرف: ${getPeriodLabel(deposit.type)}`, `نوع العائد: ${getReturnTypeLabel(deposit.returnType)}`, `الحد الأدنى: ${deposit.minAmount.toLocaleString("ar-EG")} جنيه`], example: settings.showPracticalExample ? generatePracticalExample(deposit) : undefined }))} />
     </div>
   );
 }

@@ -97,7 +97,8 @@ export const PosterReel: React.FC<PosterReelProps> = ({
   const L = (value: number) => value * width / 420;
   // Restore the original Story typography from commit f213950.
   // Values are the exact 1080x1920 font sizes used by the previous reel.
-  const STORY_FONT_SIZES: Partial<Record<keyof PosterLayoutSize extends never ? never : "title" | "subtitle" | "dateLabel" | "date" | "bankName" | "cardName" | "interest" | "interestLabel" | "detailText" | "footerTitle" | "footerText", number>> = {
+  type StoryFontKey = "title" | "subtitle" | "dateLabel" | "date" | "bankName" | "cardName" | "interest" | "interestLabel" | "detailText" | "footerTitle" | "footerText";
+  const STORY_FONT_SIZES: Partial<Record<StoryFontKey, number>> = {
     title: 58,
     subtitle: 36,
     dateLabel: 30,
@@ -110,7 +111,7 @@ export const PosterReel: React.FC<PosterReelProps> = ({
     footerTitle: 64,
     footerText: 28,
   };
-  const F = (key: keyof typeof STORY_FONT_SIZES) =>
+  const F = (key: StoryFontKey) =>
     size === "story"
       ? (STORY_FONT_SIZES[key] ?? 34) * (width / 1080)
       : L(layout[key]);

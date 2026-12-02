@@ -1,5 +1,6 @@
 import React from "react";
-import { Audio, interpolate, Sequence, useCurrentFrame, useVideoConfig } from "remotion";
+import { interpolate, Sequence, useCurrentFrame, useVideoConfig } from "remotion";
+import { Audio } from "@remotion/media";
 import type { ReelLayer, ReelScene } from "@/lib/reel-editor-types";
 import { getReelAnimation } from "@/lib/reel-animation";
 

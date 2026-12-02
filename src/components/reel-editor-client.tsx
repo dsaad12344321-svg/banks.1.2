@@ -1,0 +1,175 @@
+"use client";
+
+import React, { useMemo, useRef, useState } from "react";
+import type { ReelLayer, ReelScene, ReelLayerType } from "@/lib/reel-editor-types";
+
+const initialScene: ReelScene = {
+  version: 1, width: 1080, height: 1920, fps: 30, duration: 12, background: "#ecfdf5",
+  layers: [
+    { id: "bg", name: "خلفية العنوان", type: "rect", x: 0, y: 0, width: 1080, height: 610, fill: "#065f46", opacity: 1, rotation: 0, visible: true, start: 0, duration: 12, animation: "none" },
+    { id: "brand", name: "اسم الصفحة", type: "text", x: 540, y: 150, width: 900, height: 100, text: "دليلك البنكي", fill: "#ffffff", fontSize: 58, fontWeight: 800, opacity: 1, rotation: 0, visible: true, start: 0, duration: 12, animation: "rise" },
+    { id: "headline", name: "العنوان الرئيسي", type: "text", x: 540, y: 390, width: 980, height: 140, text: "أفضل شهادات الادخار", fill: "#ffffff", fontSize: 76, fontWeight: 800, opacity: 1, rotation: 0, visible: true, start: 0, duration: 12, animation: "fade" },
+    { id: "subtitle", name: "العنوان الفرعي", type: "text", x: 540, y: 500, width: 900, height: 80, text: "قارن العائد والمدة ودورية الصرف", fill: "#d1fae5", fontSize: 38, fontWeight: 500, opacity: 1, rotation: 0, visible: true, start: 0, duration: 12, animation: "fade" },
+    { id: "panel", name: "بطاقة الشهادة", type: "rect", x: 90, y: 760, width: 900, height: 760, fill: "#ffffff", opacity: 1, rotation: 0, visible: true, start: 0, duration: 12, animation: "rise", radius: 38 },
+    { id: "rate-label", name: "عنوان العائد", type: "text", x: 540, y: 930, width: 800, height: 80, text: "سعر العائد", fill: "#065f46", fontSize: 46, fontWeight: 700, opacity: 1, rotation: 0, visible: true, start: 0, duration: 12, animation: "fade" },
+    { id: "rate", name: "نسبة العائد", type: "text", x: 540, y: 1120, width: 900, height: 180, text: "18.75%", fill: "#059669", fontSize: 132, fontWeight: 900, opacity: 1, rotation: 0, visible: true, start: 0, duration: 12, animation: "zoom" },
+    { id: "details", name: "تفاصيل الشهادة", type: "text", x: 540, y: 1370, width: 820, height: 200, text: "المدة: 3 سنوات\nدورية الصرف: شهري\nالحد الأدنى: 1,000 جنيه", fill: "#334155", fontSize: 42, fontWeight: 600, opacity: 1, rotation: 0, visible: true, start: 0, duration: 12, animation: "fade" },
+    { id: "footer", name: "رابط الموقع", type: "text", x: 540, y: 1780, width: 1000, height: 70, text: "daleelakelbanky.vercel.app", fill: "#065f46", fontSize: 30, fontWeight: 600, opacity: 1, rotation: 0, visible: true, start: 0, duration: 12, animation: "fade" },
+  ],
+};
+
+const uid = () => `layer-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+const download = (name: string, content: string, type: string) => {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  const a = document.createElement("a"); a.href = url; a.download = name; a.click();
+  URL.revokeObjectURL(url);
+};
+
+export default function ReelEditorClient() {
+  const [scene, setScene] = useState<ReelScene>(initialScene);
+  const [selectedId, setSelectedId] = useState("headline");
+  const [playhead, setPlayhead] = useState(0);
+  const [zoom, setZoom] = useState(0.34);
+  const [playing, setPlaying] = useState(false);
+  const [drag, setDrag] = useState<{ id: string; x: number; y: number; startX: number; startY: number } | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const importRef = useRef<HTMLInputElement>(null);
+  const selected = scene.layers.find(l => l.id === selectedId) ?? scene.layers[0];
+  const ordered = [...scene.layers].reverse();
+  const previewLayers = useMemo(() => scene.layers.filter(l => l.visible && playhead >= l.start && playhead <= l.start + l.duration), [scene.layers, playhead]);
+
+  const patchLayer = (patch: Partial<ReelLayer>) => setScene(s => ({ ...s, layers: s.layers.map(l => l.id === selectedId ? { ...l, ...patch } : l) }));
+  const addLayer = (type: ReelLayerType) => {
+    const id = uid();
+    const layer: ReelLayer = { id, name: type === "text" ? "نص جديد" : type === "image" ? "صورة جديدة" : "شكل جديد", type, x: 540, y: 900, width: type === "text" ? 700 : 420, height: type === "text" ? 100 : 260, text: type === "text" ? "اكتب النص هنا" : undefined, fill: type === "circle" ? "#10b981" : "#ffffff", fontSize: 48, fontWeight: 700, opacity: 1, rotation: 0, visible: true, start: 0, duration: scene.duration, animation: "fade", radius: 24 };
+    setScene(s => ({ ...s, layers: [...s.layers, layer] })); setSelectedId(id);
+    if (type === "image") fileRef.current?.click();
+  };
+  const moveLayer = (direction: -1 | 1) => setScene(s => {
+    const i = s.layers.findIndex(l => l.id === selectedId), j = i + direction;
+    if (i < 0 || j < 0 || j >= s.layers.length) return s;
+    const layers = [...s.layers]; [layers[i], layers[j]] = [layers[j], layers[i]];
+    return { ...s, layers };
+  });
+  const onImage = (file?: File) => {
+    if (!file) return;
+    const reader = new FileReader(); reader.onload = () => {
+      const src = String(reader.result);
+      setScene(s => ({ ...s, layers: s.layers.map(l => l.id === selectedId ? { ...l, src, name: file.name } : l) }));
+    }; reader.readAsDataURL(file);
+  };
+  const exportSvg = () => {
+    const svg = document.getElementById("reel-editor-artboard");
+    if (!svg) return;
+    const clone = svg.cloneNode(true) as SVGSVGElement;
+    clone.querySelectorAll("[data-editor-ui]").forEach(n => n.remove());
+    clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    download("daleelak-reel-design.svg", new XMLSerializer().serializeToString(clone), "image/svg+xml;charset=utf-8");
+  };
+  const exportPng = async () => {
+    const svg = document.getElementById("reel-editor-artboard");
+    if (!svg) return;
+    const xml = new XMLSerializer().serializeToString(svg);
+    const url = URL.createObjectURL(new Blob([xml], { type: "image/svg+xml;charset=utf-8" }));
+    const img = new Image(); img.onload = () => {
+      const canvas = document.createElement("canvas"); canvas.width = scene.width; canvas.height = scene.height;
+      const ctx = canvas.getContext("2d"); if (!ctx) return;
+      ctx.drawImage(img, 0, 0); URL.revokeObjectURL(url);
+      canvas.toBlob(blob => { if (!blob) return; const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "daleelak-reel-frame.png"; a.click(); }, "image/png");
+    }; img.src = url;
+  };
+  const exportProject = () => download("daleelak-reel-project.json", JSON.stringify(scene, null, 2), "application/json");
+  const importProject = (file?: File) => {
+    if (!file) return;
+    const reader = new FileReader(); reader.onload = () => {
+      try { const data = JSON.parse(String(reader.result)) as ReelScene; if (data.version !== 1 || !Array.isArray(data.layers)) throw new Error(); setScene(data); setSelectedId(data.layers[0]?.id ?? ""); }
+      catch { alert("ملف المشروع غير صالح أو غير مدعوم."); }
+    }; reader.readAsText(file);
+  };
+  const animationStyle = (layer: ReelLayer) => {
+    const progress = Math.max(0, Math.min(1, (playhead - layer.start) / Math.max(0.15, Math.min(0.8, layer.duration * 0.2))));
+    const opacity = layer.animation === "fade" ? progress : 1;
+    const translate = layer.animation === "rise" ? (1 - progress) * 90 : 0;
+    const scale = layer.animation === "zoom" ? 0.72 + progress * 0.28 : 1;
+    return { opacity: layer.opacity * opacity, transform: `translate(0 ${translate}px) scale(${scale}) rotate(${layer.rotation}deg)` };
+  };
+  const renderLayer = (layer: ReelLayer) => {
+    const common = { opacity: layer.opacity, transform: `rotate(${layer.rotation} ${layer.x + layer.width / 2} ${layer.y + layer.height / 2})` };
+    if (layer.type === "rect") return <rect key={layer.id} x={layer.x} y={layer.y} width={layer.width} height={layer.height} rx={layer.radius ?? 0} fill={layer.fill} opacity={common.opacity} transform={common.transform} />;
+    if (layer.type === "circle") return <ellipse key={layer.id} cx={layer.x + layer.width / 2} cy={layer.y + layer.height / 2} rx={layer.width / 2} ry={layer.height / 2} fill={layer.fill} opacity={common.opacity} transform={common.transform} />;
+    if (layer.type === "image") return layer.src ? <image key={layer.id} href={layer.src} x={layer.x} y={layer.y} width={layer.width} height={layer.height} preserveAspectRatio="xMidYMid meet" opacity={common.opacity} transform={common.transform} /> : null;
+    return <text key={layer.id} x={layer.x + layer.width / 2} y={layer.y + layer.height / 2} textAnchor="middle" dominantBaseline="middle" fill={layer.fill} fontSize={layer.fontSize ?? 48} fontWeight={layer.fontWeight ?? 700} fontFamily="Cairo, Tajawal, Arial, sans-serif" direction="rtl" unicodeBidi="plaintext" opacity={common.opacity} transform={common.transform}>{(layer.text ?? "").split("\n").map((line, i) => <tspan key={i} x={layer.x + layer.width / 2} dy={i === 0 ? 0 : (layer.fontSize ?? 48) * 1.3}>{line}</tspan>)}</text>;
+  };
+
+  return <main dir="rtl" className="min-h-screen bg-slate-950 text-slate-100 p-3 md:p-6">
+    <div className="mx-auto max-w-[1600px]">
+      <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div><h1 className="text-2xl font-extrabold">محرر الريلز — دليلك البنكي</h1><p className="mt-1 text-sm text-slate-400">حرّر كل عنصر على حدة، وشاهد النتيجة قبل التصدير.</p></div>
+        <div className="flex flex-wrap gap-2">
+          <button className="rounded-lg border border-slate-700 px-3 py-2 text-sm hover:bg-slate-800" onClick={exportProject}>حفظ المشروع JSON</button>
+          <button className="rounded-lg border border-slate-700 px-3 py-2 text-sm hover:bg-slate-800" onClick={() => importRef.current?.click()}>فتح مشروع</button>
+          <button className="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-bold hover:bg-emerald-500" onClick={exportSvg}>تصدير SVG لـ Canva</button>
+          <button className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-bold hover:bg-blue-500" onClick={exportPng}>تصدير PNG</button>
+        </div>
+      </header>
+      <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={e => onImage(e.target.files?.[0])}/>
+      <input ref={importRef} type="file" accept="application/json,.json" className="hidden" onChange={e => importProject(e.target.files?.[0])}/>
+      <div className="grid gap-4 xl:grid-cols-[280px_minmax(360px,1fr)_320px]">
+        <aside className="rounded-xl border border-slate-800 bg-slate-900 p-3">
+          <div className="mb-3 flex items-center justify-between"><h2 className="font-bold">الطبقات</h2><span className="text-xs text-slate-400">{scene.layers.length} عنصر</span></div>
+          <div className="mb-3 grid grid-cols-2 gap-2">
+            {(["text","rect","circle","image"] as ReelLayerType[]).map(type => <button key={type} onClick={() => addLayer(type)} className="rounded-lg bg-slate-800 px-2 py-2 text-xs hover:bg-slate-700">{({text:"＋ نص",rect:"＋ مستطيل",circle:"＋ دائرة",image:"＋ صورة"} as Record<string,string>)[type]}</button>)}
+          </div>
+          <div className="space-y-1">{ordered.map(layer => <div key={layer.id} className={`flex items-center gap-1 rounded-lg p-2 ${selectedId === layer.id ? "bg-emerald-900/60 ring-1 ring-emerald-500" : "bg-slate-800/60"}`}>
+            <button className="min-w-0 flex-1 truncate text-right text-sm" onClick={() => setSelectedId(layer.id)}>{layer.name}</button>
+            <button title={layer.visible ? "إخفاء" : "إظهار"} onClick={() => setScene(s => ({...s,layers:s.layers.map(l=>l.id===layer.id?{...l,visible:!l.visible}:l)}))} className="px-1 text-xs">{layer.visible ? "◉" : "○"}</button>
+            <button title="حذف" onClick={() => {setScene(s=>({...s,layers:s.layers.filter(l=>l.id!==layer.id)})); if(selectedId===layer.id)setSelectedId("");}} className="px-1 text-rose-400">×</button>
+          </div>)}</div>
+          <div className="mt-3 flex gap-2"><button onClick={() => moveLayer(-1)} className="flex-1 rounded bg-slate-800 py-2 text-xs">للخلف</button><button onClick={() => moveLayer(1)} className="flex-1 rounded bg-slate-800 py-2 text-xs">للأمام</button></div>
+        </aside>
+
+        <section className="min-w-0 rounded-xl border border-slate-800 bg-slate-900 p-3">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div className="font-bold">معاينة التصميم</div><div className="flex items-center gap-2 text-xs text-slate-400"><span>التكبير</span><input aria-label="التكبير" type="range" min="0.18" max="0.62" step="0.01" value={zoom} onChange={e=>setZoom(Number(e.target.value))}/><span>{Math.round(zoom*100)}%</span></div></div>
+          <div className="flex min-h-[650px] items-center justify-center overflow-auto rounded-lg bg-[radial-gradient(#334155_1px,transparent_1px)] [background-size:18px_18px] p-4">
+            <svg id="reel-editor-artboard" viewBox={`0 0 ${scene.width} ${scene.height}`} width={scene.width*zoom} height={scene.height*zoom} style={{background:scene.background,flexShrink:0,touchAction:"none"}} onPointerMove={e=>{if(!drag)return;const r=e.currentTarget.getBoundingClientRect();const dx=(e.clientX-r.left-drag.startX)/zoom;const dy=(e.clientY-r.top-drag.startY)/zoom;setScene(s=>({...s,layers:s.layers.map(l=>l.id===drag.id?{...l,x:drag.x+dx,y:drag.y+dy}:l)}));}} onPointerUp={()=>setDrag(null)} onPointerLeave={()=>setDrag(null)}>
+              <rect width={scene.width} height={scene.height} fill={scene.background}/>
+              {previewLayers.map(layer => <g key={layer.id} style={animationStyle(layer)} onPointerDown={e=>{e.stopPropagation();setSelectedId(layer.id);const r=e.currentTarget.ownerSVGElement!.getBoundingClientRect();setDrag({id:layer.id,x:layer.x,y:layer.y,startX:e.clientX-r.left,startY:e.clientY-r.top});}} className="cursor-move">{renderLayer(layer)}</g>)}
+              {selected && <rect data-editor-ui="true" x={selected.x-8} y={selected.y-8} width={selected.width+16} height={selected.height+16} fill="none" stroke="#22c55e" strokeWidth="5" strokeDasharray="14 10" pointerEvents="none"/>}
+            </svg>
+          </div>
+          <div className="mt-3 rounded-lg bg-slate-800 p-3">
+            <div className="mb-2 flex items-center justify-between"><span className="text-sm font-bold">الخط الزمني</span><span className="text-xs text-slate-400">{playhead.toFixed(1)} / {scene.duration}s</span></div>
+            <input aria-label="موضع التشغيل" type="range" min="0" max={scene.duration} step="0.1" value={playhead} onChange={e=>setPlayhead(Number(e.target.value))} className="w-full accent-emerald-500"/>
+            <div className="mt-2 flex flex-wrap items-center gap-3 text-xs"><button onClick={()=>setPlaying(p=>!p)} className="rounded bg-emerald-700 px-3 py-1.5">{playing?"إيقاف":"تشغيل المعاينة"}</button><label>مدة الريل <input type="number" min="1" max="120" value={scene.duration} onChange={e=>setScene(s=>({...s,duration:Math.max(1,Number(e.target.value)||1)}))} className="mr-1 w-16 rounded bg-slate-700 px-2 py-1"/></label><label>FPS <input type="number" min="1" max="60" value={scene.fps} onChange={e=>setScene(s=>({...s,fps:Math.max(1,Math.min(60,Number(e.target.value)||30))}))} className="mr-1 w-14 rounded bg-slate-700 px-2 py-1"/></label></div>
+          </div>
+          {playing && <PlaybackTicker duration={scene.duration} onTick={setPlayhead} onDone={()=>setPlaying(false)}/>}
+        </section>
+
+        <aside className="rounded-xl border border-slate-800 bg-slate-900 p-3">
+          <h2 className="mb-3 font-bold">خصائص العنصر</h2>
+          {!selected ? <p className="text-sm text-slate-400">اختر طبقة لتعديلها.</p> : <div className="space-y-3 text-sm">
+            <Field label="اسم الطبقة"><input value={selected.name} onChange={e=>patchLayer({name:e.target.value})} className="control"/></Field>
+            {selected.type==="text" && <><Field label="النص"><textarea rows={4} value={selected.text??""} onChange={e=>patchLayer({text:e.target.value})} className="control"/></Field><Field label="حجم الخط"><input type="number" min="8" max="240" value={selected.fontSize??48} onChange={e=>patchLayer({fontSize:Number(e.target.value)})} className="control"/></Field><Field label="سُمك الخط"><select value={selected.fontWeight??700} onChange={e=>patchLayer({fontWeight:Number(e.target.value)})} className="control"><option value="400">عادي</option><option value="600">متوسط</option><option value="700">عريض</option><option value="900">ثقيل</option></select></Field></>}
+            {selected.type==="image" && <button onClick={()=>fileRef.current?.click()} className="w-full rounded-lg bg-slate-800 py-2">تغيير الصورة</button>}
+            <Field label="اللون"><input type="color" value={/^#[0-9a-f]{6}$/i.test(selected.fill)?selected.fill:"#ffffff"} onChange={e=>patchLayer({fill:e.target.value})} className="h-10 w-full rounded bg-slate-800"/></Field>
+            <div className="grid grid-cols-2 gap-2">{([["X", "x"],["Y","y"],["العرض","width"],["الارتفاع","height"],["الدوران","rotation"]] as const).map(([label,key])=><Field key={key} label={label}><input type="number" value={selected[key]} onChange={e=>patchLayer({[key]:Number(e.target.value)} as Partial<ReelLayer>)} className="control"/></Field>)}</div>
+            <Field label={`الشفافية ${Math.round(selected.opacity*100)}%`}><input type="range" min="0" max="1" step="0.01" value={selected.opacity} onChange={e=>patchLayer({opacity:Number(e.target.value)})} className="w-full"/></Field>
+            <div className="border-t border-slate-700 pt-3"><h3 className="mb-2 font-semibold">الحركة والتوقيت</h3>
+              <Field label="نوع الحركة"><select value={selected.animation} onChange={e=>patchLayer({animation:e.target.value as ReelLayer["animation"]})} className="control"><option value="none">بدون</option><option value="fade">ظهور تدريجي</option><option value="rise">صعود</option><option value="zoom">تكبير</option></select></Field>
+              <div className="grid grid-cols-2 gap-2"><Field label="بداية (ث)"><input type="number" min="0" step="0.1" value={selected.start} onChange={e=>patchLayer({start:Number(e.target.value)})} className="control"/></Field><Field label="المدة (ث)"><input type="number" min="0.1" step="0.1" value={selected.duration} onChange={e=>patchLayer({duration:Number(e.target.value)})} className="control"/></Field></div>
+            </div>
+          </div>}
+        </aside>
+      </div>
+      <p className="mt-4 text-xs leading-6 text-slate-400">ملاحظة: حفظ JSON يحتفظ بطبقات المشروع وإعداداتها. تصدير SVG/PNG يخرج الإطار الحالي؛ استيراد SVG إلى Canva قد يحافظ على العناصر كرسومات قابلة للتفكيك جزئيًا، لكن الحركات لا تنتقل. تصدير MP4 من هذا المحرر يحتاج ربط مرحلة الرندر النهائية بمحرك Remotion.</p>
+    </div>
+    <style jsx>{`.control{width:100%;border:1px solid #475569;background:#1e293b;border-radius:8px;padding:8px;color:#f8fafc}.control:focus{outline:2px solid #10b981} input[type=range]{accent-color:#10b981}`}</style>
+  </main>;
+}
+
+function Field({label,children}:{label:string;children:React.ReactNode}) { return <label className="block space-y-1"><span className="text-xs text-slate-300">{label}</span>{children}</label>; }
+function PlaybackTicker({duration,onTick,onDone}:{duration:number;onTick:(n:number)=>void;onDone:()=>void}) {
+  const start=useRef<number|null>(null);
+  React.useEffect(()=>{let frame=0;const tick=(now:number)=>{if(start.current===null)start.current=now;const t=((now-start.current)/1000)% (duration+0.001);onTick(t);if(t>=duration-0.04){onTick(duration);onDone();return;}frame=requestAnimationFrame(tick);};frame=requestAnimationFrame(tick);return()=>cancelAnimationFrame(frame);},[duration,onTick,onDone]);
+  return null;
+}

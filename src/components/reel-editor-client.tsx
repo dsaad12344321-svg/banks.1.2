@@ -564,7 +564,7 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
           <div className="mt-3 rounded-lg bg-slate-800 p-3">
             <div className="mb-2 flex items-center justify-between"><span className="text-sm font-bold">الخط الزمني</span><span className="text-xs text-slate-400">{playhead.toFixed(1)} / {scene.duration}s</span></div>
             <input aria-label="موضع التشغيل" type="range" min="0" max={scene.duration} step="0.1" value={playhead} onChange={e=>setPlayhead(Number(e.target.value))} className="w-full accent-emerald-500"/>
-            <div className="mt-2 flex flex-wrap items-center gap-3 text-xs"><button aria-label={playing?"إيقاف المعاينة":"تشغيل المعاينة"} onClick={()=>{if(playing){stopPlayback();return;}if(playhead>=scene.duration)setPlayhead(0);void startAudioPreview(scene.audioClips??[],scene.duration);setPlaying(true);}} className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-600 text-lg font-black text-white">{playing?"Ⅱ":"▶"}</button><label className="flex items-center gap-1 rounded bg-slate-700 px-2 py-1" title="مستوى صوت المعاينة"><span>🔊</span><input aria-label="مستوى صوت المعاينة" type="range" min="0" max="1" step="0.05" value={previewVolume} onChange={e=>setPreviewVolume(Number(e.target.value))} className="w-20 accent-emerald-400"/></label><label>مدة الريل <input type="number" min="1" max="120" value={scene.duration} onChange={e=>setScene(s=>({...s,duration:Math.max(1,Number(e.target.value)||1)}))} className="mr-1 w-16 rounded bg-slate-700 px-2 py-1"/></label><label>FPS <input type="number" min="1" max="60" value={scene.fps} onChange={e=>setScene(s=>({...s,fps:Math.max(1,Math.min(60,Number(e.target.value)||30))}))} className="mr-1 w-14 rounded bg-slate-700 px-2 py-1"/></label></div>
+            <div className="mt-2 flex flex-wrap items-center gap-3 text-xs"><button aria-label={playing?"إيقاف المعاينة":"تشغيل المعاينة"} onClick={()=>{if(playing){stopPlayback();return;}if(playhead>=scene.duration)setPlayhead(0);void startAudioPreview(scene.audioClips??[],scene.duration);setPlaying(true);}} className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-600 text-lg font-black text-white">{playing?"Ⅱ":"▶"}</button><label className="flex items-center gap-1 rounded bg-slate-700 px-2 py-1" title="مستوى صوت المعاينة"><span>🔊</span><input aria-label="مستوى صوت المعاينة" type="range" min="0" max="1" step="0.05" value={previewVolume} onChange={e=>setPreviewVolume(Number(e.target.value))} className="w-20 accent-emerald-400"/></label><span className="rounded bg-slate-700 px-2 py-1">المدة الكلية: {scene.duration.toFixed(1)} ثانية</span></div>
           </div>
           {certificateSegments.length > 1 && <div className="mt-3 rounded-lg border border-slate-700 bg-slate-950/70 p-3">
             <div className="mb-2 flex items-center justify-between gap-2"><strong className="text-sm">ترتيب الشهادات ومددها</strong><span className="text-xs text-slate-400">مدة الريل: {scene.duration.toFixed(1)} ث</span></div>
@@ -639,27 +639,8 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
                 <optgroup label="حركات أساسية"><option value="none">بدون حركة</option><option value="fade">ظهور تدريجي Fade</option><option value="rise">صعود Rise</option><option value="zoom">تكبير Zoom</option><option value="slide-left">دخول من اليسار</option><option value="slide-right">دخول من اليمين</option><option value="bounce">ارتداد Bounce</option><option value="rotate">دوران Rotate</option><option value="pop">ظهور منبثق Pop</option><option value="pulse">نبض Pulse</option><option value="flip">قلب Flip</option></optgroup>
                 <optgroup label="مؤثرات مستوحاة من Remotion Templates"><option value="typewriter">كتابة حرفًا بحرف Typewriter</option><option value="glitch">تشويش رقمي Glitch</option><option value="shake">اهتزاز Camera Shake</option><option value="ken-burns">حركة سينمائية Ken Burns</option><option value="swing">تأرجح Swing</option><option value="elastic">مرونة Elastic</option><option value="flash">وميض Flash</option></optgroup>
               </select></Field>
-              <div className="mt-3 rounded-lg border border-emerald-800/70 bg-emerald-950/30 p-3">
-                <div className="mb-2 text-xs font-bold text-emerald-200">مكتبة المؤثرات — اختر لتطبيقه على العنصر المحدد</div>
-                <div className="grid grid-cols-2 gap-2">
-                  {([
-                    ["typewriter","⌨️","كتابة تدريجية","النص يظهر حرفًا بعد حرف"],
-                    ["glitch","⚡","Glitch","تشويش رقمي وانزياح لوني"],
-                    ["ken-burns","🎥","Ken Burns","تكبير وتحريك سينمائي"],
-                    ["shake","📳","Camera Shake","اهتزاز سريع متناقص"],
-                    ["elastic","🪀","Elastic","دخول بمرونة وارتداد"],
-                    ["swing","↪️","Swing","تأرجح عند الظهور"],
-                    ["flash","✨","Flash","وميض عند بداية الحركة"],
-                    ["bounce","⬆️","Bounce","ارتداد نابض"]
-                  ] as const).map(([value,icon,label,description]) => (
-                    <button key={value} type="button" onClick={()=>patchLayer({animation:value})} className={`rounded-lg border p-2 text-right transition ${selected.animation===value?"border-emerald-400 bg-emerald-900/60":"border-slate-700 bg-slate-800 hover:border-slate-500"}`}>
-                      <span className="block text-sm font-bold">{icon} {label}</span><span className="mt-1 block text-[10px] leading-4 text-slate-400">{description}</span>
-                    </button>
-                  ))}
-                </div>
-                <p className="mt-2 text-[10px] leading-4 text-slate-500">تم تكييف هذه المؤثرات مع محرر الطبقات وإحداثياته، مع دعم اتجاه النص العربي RTL.</p>
-              </div>
-              <div className="grid grid-cols-2 gap-2"><Field label="بداية (ث)"><input type="number" min="0" step="0.1" value={selected.start} onChange={e=>patchLayer({start:Number(e.target.value)})} className="control"/></Field><Field label="المدة (ث)"><input type="number" min="0.1" step="0.1" value={selected.duration} onChange={e=>patchLayer({duration:Number(e.target.value)})} className="control"/></Field></div>
+              <p className="text-[11px] text-slate-500">المؤثرات تضاف من قائمة الحركة، ويمكن ربطها بالعنصر المحدد.</p>
+              <p className="text-[11px] text-slate-500">توقيت العنصر ومدته يتم ضبطهما من مسار الفيديو بالسحب.</p>
             </div>
           </div>}
         </aside>

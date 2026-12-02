@@ -266,7 +266,51 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
   const [audioTimelineDrag,setAudioTimelineDrag]=useState<{id:string;edge:"move"|"left"|"right";startX:number;originalStart:number;originalDuration:number;pixelsPerSecond:number}|null>(null);
   const [previewVolume,setPreviewVolume]=useState(1);
   const [audioPicker,setAudioPicker]=useState<"music"|"effects"|null>(null);
+  const [dropboxFiles,setDropboxFiles]=useState<Array<{id?:string;name:string;path:string;size:number;kind:string}>>([]);
+  const [dropboxLoading,setDropboxLoading]=useState(false);
+  const [dropboxConnected,setDropboxConnected]=useState(false);
+  const [dropboxError,setDropboxError]=useState("");
+  const [dropboxAdding,setDropboxAdding]=useState<string|null>(null);
   const audioUploadRef=useRef<HTMLInputElement>(null);
+  React.useEffect(()=>{
+    if(!audioPicker)return;
+    let cancelled=false;
+    const load=async()=>{
+      setDropboxLoading(true);setDropboxError("");
+      try{
+        const all:Array<{id?:string;name:string;path:string;size:number;kind:string}>=[];
+        let cursor:string|null=null,hasMore=true,pages=0;
+        while(hasMore&&pages<20){
+          const url=cursor?"/api/dropbox/files?cursor="+encodeURIComponent(cursor):"/api/dropbox/files";
+          const response=await fetch(url,{cache:"no-store"});
+          const data=await response.json();
+          if(response.status===401){if(!cancelled){setDropboxConnected(false);setDropboxFiles([]);}return;}
+          if(!response.ok)throw new Error(data.error||"تعذر تحميل ملفات Dropbox");
+          if(cancelled)return;
+          setDropboxConnected(Boolean(data.connected));
+          all.push(...(data.files||[]));
+          cursor=data.cursor||null;hasMore=Boolean(data.hasMore&&cursor);pages++;
+        }
+        if(!cancelled)setDropboxFiles(all.filter(file=>file.kind==="audio"));
+      }catch(error){if(!cancelled)setDropboxError(error instanceof Error?error.message:"حدث خطأ أثناء تحميل الملفات");}
+      finally{if(!cancelled)setDropboxLoading(false);}
+    };
+    load();
+    return()=>{cancelled=true;};
+  },[audioPicker]);
+  const addDropboxAudio=async(file:{name:string;path:string})=>{
+    if(!audioPicker)return;
+    setDropboxAdding(file.path);setDropboxError("");
+    try{
+      const response=await fetch("/api/dropbox/link?path="+encodeURIComponent(file.path),{cache:"no-store"});
+      const data=await response.json();
+      if(!response.ok||!data.url)throw new Error(data.error||"تعذر تجهيز رابط الملف");
+      const track=audioPicker;
+      setScene(current=>({...current,audioClips:[...(current.audioClips??[]),{id:uid(),name:file.name,src:data.url,track,start:playhead,duration:Math.max(.1,Math.min(5,current.duration-playhead)),volume:track==="music"?.35:.8}]}));
+      setAudioPicker(null);
+    }catch(error){setDropboxError(error instanceof Error?error.message:"تعذر إضافة الملف");}
+    finally{setDropboxAdding(null);}
+  };
   const certificateSegments = useMemo(() => scene.layers.filter(l=>l.id==="empty-template-bg"||/^poster-card-\d+-bg$/.test(l.id)).sort((a,b)=>a.start-b.start).map(l=>({id:l.id,index:Number(l.id.match(/^poster-card-(\d+)-/)?.[1]??-1),title:l.id==="empty-template-bg"?"Empty Template — جميع الشهادات":l.name.replace(/^خلفية شهادة /,""),start:l.start,duration:l.duration,kind:l.id==="empty-template-bg"?"empty" as const:"certificate" as const})),[scene.layers]);
   const updateCertificateDuration = (index: number, duration: number) => setScene(s => {
     const groups = s.layers.filter(layer => /^poster-card-\d+-bg$/.test(layer.id)).sort((a,b)=>a.start-b.start);
@@ -533,7 +577,7 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
       <h3 className="mb-2 font-semibold">Drafts المحفوظة</h3>{savedDrafts.length?savedDrafts.map((d,i)=><button key={d.name+i} onClick={()=>loadDraft(d)} className="mb-2 block w-full rounded-lg bg-slate-800 p-3 text-right"><strong>{d.name}</strong><span className="block text-xs text-slate-400">{d.scene.layers.length} عنصر · {d.scene.duration} ثانية</span></button>):<p className="rounded-lg bg-slate-800/60 p-3 text-sm text-slate-500">لا توجد Drafts بعد. أنشئ Empty، نسّقه، ثم اضغط «حفظ كـ Draft».</p>}
     </div></div>}
     <div className="mx-auto max-w-[1600px]">
-      {audioPicker && <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/75 p-4" onMouseDown={e=>{if(e.target===e.currentTarget)setAudioPicker(null);}}><div className="w-full max-w-lg rounded-2xl border border-slate-700 bg-slate-900 p-5"><div className="mb-4 flex items-center justify-between"><h3 className="font-bold">إضافة صوت إلى {audioPicker==="music"?"مسار الموسيقى":"مسار المؤثرات"}</h3><button onClick={()=>setAudioPicker(null)} className="text-slate-400">✕</button></div><div className="grid grid-cols-2 gap-2"><button onClick={()=>audioUploadRef.current?.click()} className="rounded-xl border border-emerald-600 bg-emerald-950/40 p-4 text-sm font-bold">＋ Upload من الجهاز</button><span className="rounded-xl border border-sky-700 bg-sky-950/40 p-4 text-center text-sm font-bold">Media · مكتبة Dropbox</span></div><div className="mt-4 space-y-2"><p className="text-xs text-slate-400">ملفات Media المتاحة حاليًا من روابط Dropbox المحفوظة بالمحرر:</p>{[...AUDIO_PRESETS,KEYBOARD_SOUND].map(item=><button key={item.src} onClick={()=>{const track=audioPicker;setScene(s=>({...s,audioClips:[...(s.audioClips??[]),{id:uid(),name:item.name,src:item.src,track,start:playhead,duration:Math.max(.1,Math.min(5,s.duration-playhead)),volume:track==="music"?.35:.8}]}));setAudioPicker(null);}} className="flex w-full items-center justify-between rounded-lg bg-slate-800 px-3 py-2 text-right text-sm hover:bg-slate-700"><span>{item.name}</span><span className="text-emerald-300">إضافة</span></button>)}</div><p className="mt-3 text-[10px] text-slate-500">تصفح مجلد Dropbox بالكامل يحتاج ربط Dropbox API؛ هذه القائمة تعرض الملفات التي أُضيفت روابطها للمكتبة حتى الآن.</p></div></div>}
+      {audioPicker && <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/75 p-4" onMouseDown={e=>{if(e.target===e.currentTarget)setAudioPicker(null);}}><div className="w-full max-w-2xl max-h-[85vh] overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 p-5"><div className="mb-4 flex items-center justify-between"><h3 className="font-bold">إضافة صوت إلى {audioPicker==="music"?"مسار الموسيقى":"مسار المؤثرات"}</h3><button onClick={()=>setAudioPicker(null)} className="text-slate-400">✕</button></div><div className="grid grid-cols-2 gap-2"><button onClick={()=>audioUploadRef.current?.click()} className="rounded-xl border border-emerald-600 bg-emerald-950/40 p-3 text-sm font-bold">＋ Upload من الجهاز</button><div className="rounded-xl border border-sky-700 bg-sky-950/40 p-3 text-center text-sm font-bold text-sky-200">Dropbox · Media</div></div><div className="mt-4 flex items-center justify-between gap-3"><p className="text-xs text-slate-400">ملفات الصوت من حساب Dropbox المتصل</p><button onClick={()=>{setDropboxFiles([]);setDropboxError("");setAudioPicker(null);setTimeout(()=>setAudioPicker("music"==="music"?"music":"effects"),0);}} className="text-xs text-sky-300 hover:text-sky-200">تحديث القائمة</button></div><div className="mt-3 max-h-[42vh] space-y-2 overflow-y-auto pr-1">{dropboxLoading&&<p className="py-6 text-center text-sm text-slate-400">جارٍ تحميل ملفات Dropbox…</p>}{!dropboxLoading&&!dropboxConnected&&<div className="rounded-xl border border-slate-700 bg-slate-800/70 p-4 text-center"><p className="mb-3 text-sm">اربط حساب Dropbox لعرض مكتبة الصوت.</p><button onClick={()=>{window.location.href="/api/dropbox/auth";}} className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-bold text-white">ربط Dropbox</button></div>}{!dropboxLoading&&dropboxConnected&&dropboxFiles.length===0&&<p className="py-6 text-center text-sm text-slate-400">لا توجد ملفات صوت مدعومة في Dropbox.</p>}{dropboxFiles.map(file=><button key={file.id||file.path} disabled={dropboxAdding===file.path} onClick={()=>addDropboxAudio(file)} className="flex w-full items-center justify-between gap-3 rounded-lg bg-slate-800 px-3 py-3 text-right text-sm hover:bg-slate-700 disabled:opacity-50"><span className="min-w-0 flex-1 truncate">{file.name}<span className="mt-1 block text-[10px] text-slate-500">{file.path}</span></span><span className="shrink-0 text-emerald-300">{dropboxAdding===file.path?"جارٍ الإضافة…":"إضافة"}</span></button>)}</div>{dropboxError&&<p className="mt-3 rounded-lg bg-red-950/40 p-2 text-xs text-red-300">{dropboxError}</p>}</div></div>}
       <input ref={audioUploadRef} type="file" accept="audio/*" className="hidden" onChange={e=>{const file=e.target.files?.[0];if(!file||!audioPicker)return;const reader=new FileReader();reader.onload=()=>{const track=audioPicker;setScene(s=>({...s,audioClips:[...(s.audioClips??[]),{id:uid(),name:file.name,src:String(reader.result),track,start:playhead,duration:Math.max(.1,Math.min(5,s.duration-playhead)),volume:track==="music"?.35:.8}]}));setAudioPicker(null);e.currentTarget.value="";};reader.readAsDataURL(file);}}/>
       <header className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900 p-3">
         <div><h1 className="text-lg font-extrabold">محرر الريلز</h1><p className="text-xs text-slate-400">أدرج العناصر، رتّب المقاطع، ثم صدّر الفيديو.</p></div>

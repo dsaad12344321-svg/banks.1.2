@@ -207,6 +207,34 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
   const tickPlayhead = React.useCallback((value: number) => setPlayhead(value), []);
   const stopPlayback = React.useCallback(() => setPlaying(false), []);
   const [drag, setDrag] = useState<{ id: string; x: number; y: number; startX: number; startY: number } | null>(null);
+  const certificateSegments = useMemo(() => scene.layers.filter(layer => /^poster-card-\d+-bg$/.test(layer.id)).sort((a,b)=>a.start-b.start).map(layer => ({ id: layer.id, index: Number(layer.id.match(/^poster-card-(\d+)-/)?.[1]), title: layer.name.replace(/^خلفية شهادة /,""), start: layer.start, duration: layer.duration })), [scene.layers]);
+  const updateCertificateDuration = (index: number, duration: number) => setScene(s => {
+    const groups = s.layers.filter(layer => /^poster-card-\d+-bg$/.test(layer.id)).sort((a,b)=>a.start-b.start);
+    const target = groups[index]; if (!target) return s;
+    const safe = Math.max(1,Math.min(20,duration)), delta = safe-target.duration;
+    const targetIndex = Number(target.id.match(/^poster-card-(\d+)-/)?.[1]);
+    const layers = s.layers.map(layer => {
+      const match = layer.id.match(/^poster-card-(\d+)-/);
+      if (!match) return layer;
+      const idx = Number(match[1]);
+      if (idx === targetIndex) return { ...layer, duration: safe };
+      if (layer.start > target.start) return { ...layer, start: Math.max(0,layer.start+delta) };
+      return layer;
+    });
+    const total = Math.max(1,...layers.map(layer=>layer.start+layer.duration));
+    return { ...s, duration: total, layers: layers.map(layer => layer.id.startsWith("poster-card-") ? layer : { ...layer, duration: total }) };
+  });
+  const moveCertificateSegment = (index: number, direction: -1 | 1) => setScene(s => {
+    const groups=s.layers.filter(layer=>/^poster-card-\d+-bg$/.test(layer.id)).sort((a,b)=>a.start-b.start);
+    if(!groups[index]||!groups[index+direction])return s;
+    const order=[...groups];[order[index],order[index+direction]]=[order[index+direction],order[index]];
+    let cursor=0;const starts=new Map<number,number>();
+    order.forEach((group,i)=>{const id=Number(group.id.match(/^poster-card-(\d+)-/)?.[1]);starts.set(id,cursor);cursor+=group.duration-(i<order.length-1?0.5:0);});
+    const layers=s.layers.map(layer=>{const m=layer.id.match(/^poster-card-(\d+)-/);if(!m)return layer;const start=starts.get(Number(m[1]));return start===undefined?layer:{...layer,start};});
+    const total=Math.max(1,...layers.map(layer=>layer.start+layer.duration));
+    return {...s,duration:total,layers};
+  });
+
   React.useEffect(() => {
     if (!posterData) return;
     const nextScene = sceneFromPoster(posterData);
@@ -388,7 +416,23 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
             <input aria-label="موضع التشغيل" type="range" min="0" max={scene.duration} step="0.1" value={playhead} onChange={e=>setPlayhead(Number(e.target.value))} className="w-full accent-emerald-500"/>
             <div className="mt-2 flex flex-wrap items-center gap-3 text-xs"><button onClick={()=>setPlaying(p=>!p)} className="rounded bg-emerald-700 px-3 py-1.5">{playing?"إيقاف":"تشغيل المعاينة"}</button><label>مدة الريل <input type="number" min="1" max="120" value={scene.duration} onChange={e=>setScene(s=>({...s,duration:Math.max(1,Number(e.target.value)||1)}))} className="mr-1 w-16 rounded bg-slate-700 px-2 py-1"/></label><label>FPS <input type="number" min="1" max="60" value={scene.fps} onChange={e=>setScene(s=>({...s,fps:Math.max(1,Math.min(60,Number(e.target.value)||30))}))} className="mr-1 w-14 rounded bg-slate-700 px-2 py-1"/></label></div>
           </div>
-          {playing && <PlaybackTicker duration={scene.duration} onTick={tickPlayhead} onDone={stopPlayback}/>}
+          {certificateSegments.length > 1 && <div className="mt-3 rounded-lg border border-slate-700 bg-slate-950/70 p-3">
+            <div className="mb-2 flex items-center justify-between gap-2"><strong className="text-sm">ترتيب الشهادات ومددها</strong><span className="text-xs text-slate-400">مدة الريل: {scene.duration.toFixed(1)} ث</span></div>
+            <div className="flex min-h-14 w-full overflow-hidden rounded-lg bg-slate-800">
+              {certificateSegments.map((segment,index)=><div key={segment.id} className="relative flex min-w-0 items-center justify-center border-l border-white/20 bg-emerald-800 px-2 text-center" style={{flexGrow:segment.duration,flexBasis:0}}>
+                <span className="truncate text-xs font-bold">{index+1}. {segment.title}</span><span className="absolute bottom-1 text-[10px] text-emerald-100">{segment.duration.toFixed(1)} ث</span>
+              </div>)}
+            </div>
+            <div className="mt-2 space-y-2">
+              {certificateSegments.map((segment,index)=><div key={segment.id} className="flex flex-wrap items-center gap-2 rounded bg-slate-800/80 px-2 py-2 text-xs">
+                <button disabled={index===0} onClick={()=>moveCertificateSegment(index,-1)} className="rounded bg-slate-700 px-2 py-1 disabled:opacity-30">↑</button>
+                <button disabled={index===certificateSegments.length-1} onClick={()=>moveCertificateSegment(index,1)} className="rounded bg-slate-700 px-2 py-1 disabled:opacity-30">↓</button>
+                <span className="min-w-0 flex-1 truncate">{segment.title}</span>
+                <label className="flex items-center gap-1">المدة <input type="range" min="1" max="20" step="0.5" value={segment.duration} onChange={e=>updateCertificateDuration(index,Number(e.target.value))} className="w-24"/> {segment.duration.toFixed(1)} ث</label>
+              </div>)}
+            </div>
+          </div>}
+          {playing && <PlaybackTicker duration={scene.duration} onTick={tickPlayhead} onDone={stopPlayback}/>} 
         </section>
 
         <aside className="rounded-xl border border-slate-800 bg-slate-900 p-3">

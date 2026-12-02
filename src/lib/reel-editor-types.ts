@@ -22,6 +22,16 @@ export interface ReelLayer {
   radius?: number;
 }
 
+export interface ReelAudioClip {
+  id: string;
+  name: string;
+  src: string;
+  track: "effects" | "music";
+  start: number;
+  duration: number;
+  volume: number;
+}
+
 export interface ReelScene {
   version: 1;
   width: number;
@@ -30,4 +40,5 @@ export interface ReelScene {
   duration: number;
   background: string;
   layers: ReelLayer[];
+  audioClips?: ReelAudioClip[];
 }

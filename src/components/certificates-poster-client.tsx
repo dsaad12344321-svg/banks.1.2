@@ -11,6 +11,7 @@ import { toPng } from "html-to-image";
 
 import { toast } from "sonner";
 import PosterVideoStudio from "@/components/poster-video-studio";
+import PosterReelEditor from "@/components/poster-reel-editor";
 
 import {
   Bank,
@@ -503,6 +504,7 @@ export default function CertificatesPosterClient({
           example: settings.showPracticalExample ? generatePracticalExample(certificate) : undefined,
         }))}
       />
+      <PosterReelEditor />
     </div>
   );
 }

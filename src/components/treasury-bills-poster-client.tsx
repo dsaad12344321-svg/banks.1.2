@@ -878,7 +878,7 @@ export default function TreasuryBillsPosterClient() {
           ],
         }))}
       />
-      <PosterReelEditor />
+      <PosterReelEditor type="treasury" size={settings.size} title={"أذون الخزانة المصرية"} subtitle={"العروض المقبولة"} issueDate={settings.issueDate} theme={settings.theme} cards={results.map((bill) => ({ id: String(bill.days), eyebrow: "أذون الخزانة المصرية", title: `أجل ${bill.days} يوم`, rate: `${bill.rate.toFixed(2)}%`, details: [`صافي الربح: ${bill.netProfit.toLocaleString("ar-EG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} جنيه`, `الضريبة: ${bill.tax.toLocaleString("ar-EG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} جنيه`, `المبلغ المستثمر: ${bill.amount.toLocaleString("ar-EG")} جنيه`, "جميع الحسابات بعد خصم الضريبة"] }))} />
     </div>
   );
 }

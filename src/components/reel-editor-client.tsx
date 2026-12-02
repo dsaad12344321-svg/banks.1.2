@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useRef, useState } from "react";
-import type { ReelLayer, ReelScene, ReelLayerType } from "@/lib/reel-editor-types";
+import type { ReelAudioClip, ReelLayer, ReelScene, ReelLayerType } from "@/lib/reel-editor-types";
 import { EditableReel } from "@/remotion/EditableReel";
 import { getReelAnimation } from "@/lib/reel-animation";
 import type { ReelCardData } from "@/remotion/PosterReel";
@@ -136,6 +136,12 @@ const initialScene: ReelScene = {
   ],
 };
 
+const AUDIO_PRESETS = [
+  { name: "Siren Call", src: "https://www.dropbox.com/scl/fi/pvke4nz2xsua5jp1djgc9/siren-call.mp3?rlkey=yzjbv1j8zppcwvb706xitpbw8&st=l1fcytj4&dl=1" },
+  { name: "Winding Path Home", src: "https://www.dropbox.com/scl/fi/aw29zguobss412tomtcty/winding-path-home.mp3?rlkey=wz6id6qwvp6l2bdfmojyx6rr0&st=ygdghsms&dl=1" },
+  { name: "Executive Highrise", src: "https://www.dropbox.com/scl/fi/zk4uc5veqaf2z4ktue0y7/executive-highrise.mp3?rlkey=00w8eencew4jo3d18yicvifmq&st=p5atxb0v&dl=1" },
+];
+const KEYBOARD_SOUND = { name: "Keyboard Typing", src: "https://www.dropbox.com/scl/fi/z74thyrgt7u26csq3hm5a/mixkit-keyboard-typing-1386.wav?rlkey=n12d6fyx2v4h9axaaplk1gpsb&st=svv4bgv0&dl=1" };
 const uid = () => `layer-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 const download = (name: string, content: string, type: string) => {
   const url = URL.createObjectURL(new Blob([content], { type }));
@@ -533,6 +539,27 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
               </div>)}
             </div>
           </div>}
+          <div className="mt-4 rounded-xl border border-slate-700 bg-slate-950/70 p-3">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><strong className="text-sm">مسارات الصوت والمؤثرات</strong><span className="text-xs text-slate-400">المساران يعملان بالتزامن مع خط الفيديو</span></div>
+            <div className="mb-3 rounded-lg border border-sky-900 bg-sky-950/30 p-3">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><strong className="text-sm text-sky-200">① الموسيقى الخلفية — طوال الريل</strong>
+                <select aria-label="اختيار الموسيقى الخلفية" className="rounded bg-slate-800 px-2 py-1 text-xs" value={scene.audioClips?.find(x=>x.track==="music")?.src??""} onChange={event=>{const preset=AUDIO_PRESETS.find(x=>x.src===event.target.value);setScene(s=>({...s,audioClips:[...(s.audioClips??[]).filter(x=>x.track!=="music"),...(preset?[{id:uid(),name:preset.name,src:preset.src,track:"music" as const,start:0,duration:s.duration,volume:0.35}]:[])]}));}}>
+                  <option value="">بدون موسيقى</option>{AUDIO_PRESETS.map(x=><option key={x.src} value={x.src}>{x.name}</option>)}
+                </select>
+              </div>
+              <div className="h-7 overflow-hidden rounded bg-sky-900/50"><div className="flex h-full items-center justify-center bg-sky-700/70 text-[11px] font-bold">{scene.audioClips?.find(x=>x.track==="music")?.name??"اختر مقطعًا موسيقيًا"}</div></div>
+              {scene.audioClips?.filter(x=>x.track==="music").map(clip=><div key={clip.id} className="mt-2 flex flex-wrap items-center gap-3 text-xs"><label>مستوى الصوت <input type="range" min="0" max="1" step="0.05" value={clip.volume} onChange={event=>setScene(s=>({...s,audioClips:s.audioClips?.map(x=>x.id===clip.id?{...x,volume:Number(event.target.value),duration:s.duration}:x)}))}/></label><span>{Math.round(clip.volume*100)}%</span></div>)}
+            </div>
+            <div className="rounded-lg border border-amber-900 bg-amber-950/20 p-3">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><strong className="text-sm text-amber-200">② المؤثرات الصوتية — حسب توقيت الشهادة</strong><button type="button" onClick={()=>setScene(s=>{const targets=s.layers.filter(x=>/^poster-card-\d+-eyebrow$/.test(x.id)&&/الأهلي|الاهلى|National Bank|NBE/i.test(x.text??""));const additions:ReelAudioClip[]=targets.map(x=>{const index=Number(x.id.match(/^poster-card-(\d+)-/)?.[1]??0);const bg=s.layers.find(y=>y.id===`poster-card-${index}-bg`);return {id:uid(),name:"كتابة كيبورد — "+(x.text??"البنك الأهلي"),src:KEYBOARD_SOUND.src,track:"effects",start:bg?.start??x.start,duration:bg?.duration??x.duration,volume:0.8};}).filter(x=>!(s.audioClips??[]).some(y=>y.track==="effects"&&Math.abs(y.start-x.start)<0.05));return {...s,audioClips:[...(s.audioClips??[]),...additions]};})} className="rounded bg-amber-700 px-2 py-1 text-xs font-bold">＋ إضافة صوت الكتابة عند ظهور شهادات البنك الأهلي</button></div>
+              <p className="mb-2 text-[11px] text-slate-400">يُضاف صوت الكيبورد تلقائيًا عند بداية كل شهادة يظهر في اسم البنك بها «الأهلي» أو NBE.</p>
+              {(scene.audioClips??[]).filter(x=>x.track==="effects").length===0?<p className="text-xs text-slate-500">لا توجد مؤثرات مضافة بعد.</p>:(scene.audioClips??[]).filter(x=>x.track==="effects").map(clip=><div key={clip.id} className="mb-2 rounded bg-slate-800/80 p-2">
+                <div className="mb-1 flex items-center justify-between gap-2"><span className="truncate text-xs font-semibold">{clip.name}</span><button onClick={()=>setScene(s=>({...s,audioClips:s.audioClips?.filter(x=>x.id!==clip.id)}))} className="text-rose-300">حذف</button></div>
+                <div className="grid grid-cols-2 gap-2 text-[11px] sm:grid-cols-4"><label>البداية (ث)<input type="number" min="0" max={scene.duration} step="0.1" value={clip.start} onChange={event=>setScene(s=>({...s,audioClips:s.audioClips?.map(x=>x.id===clip.id?{...x,start:Math.max(0,Number(event.target.value)||0)}:x)}))} className="mt-1 w-full rounded bg-slate-700 p-1"/></label><label>المدة (ث)<input type="number" min="0.1" max={scene.duration} step="0.1" value={clip.duration} onChange={event=>setScene(s=>({...s,audioClips:s.audioClips?.map(x=>x.id===clip.id?{...x,duration:Math.max(0.1,Number(event.target.value)||0.1)}:x)}))} className="mt-1 w-full rounded bg-slate-700 p-1"/></label><label>الصوت<input type="range" min="0" max="1" step="0.05" value={clip.volume} onChange={event=>setScene(s=>({...s,audioClips:s.audioClips?.map(x=>x.id===clip.id?{...x,volume:Number(event.target.value)}:x)}))} className="mt-2 w-full"/></label><div className="flex items-center"><span className="text-amber-200">{clip.start.toFixed(1)}s → {(clip.start+clip.duration).toFixed(1)}s</span></div></div>
+                <div className="mt-2 h-5 overflow-hidden rounded bg-slate-950"><div className="h-full rounded bg-amber-600/80" style={{marginLeft:`${Math.min(100,clip.start/scene.duration*100)}%`,width:`${Math.max(1,Math.min(100-clip.start/scene.duration*100,clip.duration/scene.duration*100))}%`}}/></div>
+              </div>)}
+            </div>
+          </div>
           {playing && <PlaybackTicker duration={scene.duration} onTick={tickPlayhead} onDone={stopPlayback}/>} 
         </section>
 

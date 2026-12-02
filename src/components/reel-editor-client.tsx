@@ -37,6 +37,10 @@ export default function ReelEditorClient() {
   const tickPlayhead = React.useCallback((value: number) => setPlayhead(value), []);
   const stopPlayback = React.useCallback(() => setPlaying(false), []);
   const [drag, setDrag] = useState<{ id: string; x: number; y: number; startX: number; startY: number } | null>(null);
+  const [guides, setGuides] = useState<{ x?: number; y?: number } | null>(null);
+  const [savedConfig, setSavedConfig] = useState("");
+  const saveDefaultLayout = () => setSavedConfig(JSON.stringify({ ...scene, savedAs: "reel-editor-default-layout", instructions: "أرسل هذا JSON إلى ChatGPT لتثبيت هذا التصميم كالوضع الافتراضي للمحرر." }, null, 2));
+  const copySavedConfig = async () => { if (!savedConfig) return; try { await navigator.clipboard.writeText(savedConfig); alert("تم نسخ الإعدادات. يمكنك لصقها هنا في الشات."); } catch { const area = document.getElementById("saved-layout-json") as HTMLTextAreaElement | null; area?.focus(); area?.select(); document.execCommand("copy"); alert("تم تحديد الإعدادات؛ انسخها باستخدام Ctrl+C."); } };
   const fileRef = useRef<HTMLInputElement>(null);
   const importRef = useRef<HTMLInputElement>(null);
   const selected = scene.layers.find(l => l.id === selectedId) ?? scene.layers[0];
@@ -130,6 +134,7 @@ export default function ReelEditorClient() {
       <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div><h1 className="text-2xl font-extrabold">محرر الريلز — دليلك البنكي</h1><p className="mt-1 text-sm text-slate-400">حرّر كل عنصر على حدة، وشاهد النتيجة قبل التصدير.</p></div>
         <div className="flex flex-wrap gap-2">
+          <button className="rounded-lg border border-amber-500/60 px-3 py-2 text-sm text-amber-200 hover:bg-amber-950/50" onClick={saveDefaultLayout}>حفظ الوضع الافتراضي + إعدادات للنسخ</button>
           <button className="rounded-lg border border-slate-700 px-3 py-2 text-sm hover:bg-slate-800" onClick={exportProject}>حفظ المشروع JSON</button>
           <button className="rounded-lg border border-slate-700 px-3 py-2 text-sm hover:bg-slate-800" onClick={() => importRef.current?.click()}>فتح مشروع</button>
           <button className="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-bold hover:bg-emerald-500" onClick={exportSvg}>تصدير SVG لـ Canva</button>
@@ -156,9 +161,11 @@ export default function ReelEditorClient() {
         <section className="min-w-0 rounded-xl border border-slate-800 bg-slate-900 p-3">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div className="font-bold">معاينة التصميم</div><div className="flex items-center gap-2 text-xs text-slate-400"><span>التكبير</span><input aria-label="التكبير" type="range" min="0.18" max="0.62" step="0.01" value={zoom} onChange={e=>setZoom(Number(e.target.value))}/><span>{Math.round(zoom*100)}%</span></div></div>
           <div className="flex min-h-[650px] items-center justify-center overflow-auto rounded-lg bg-[radial-gradient(#334155_1px,transparent_1px)] [background-size:18px_18px] p-4">
-            <svg id="reel-editor-artboard" viewBox={`0 0 ${scene.width} ${scene.height}`} width={scene.width*zoom} height={scene.height*zoom} style={{background:scene.background,flexShrink:0,touchAction:"none"}} onPointerMove={e=>{if(!drag)return;const r=e.currentTarget.getBoundingClientRect();const dx=(e.clientX-r.left-drag.startX)/zoom;const dy=(e.clientY-r.top-drag.startY)/zoom;setScene(s=>({...s,layers:s.layers.map(l=>l.id===drag.id?{...l,x:drag.x+dx,y:drag.y+dy}:l)}));}} onPointerUp={()=>setDrag(null)} onPointerLeave={()=>setDrag(null)}>
+            <svg id="reel-editor-artboard" viewBox={`0 0 ${scene.width} ${scene.height}`} width={scene.width*zoom} height={scene.height*zoom} style={{background:scene.background,flexShrink:0,touchAction:"none"}} onPointerMove={e=>{if(!drag)return;const r=e.currentTarget.getBoundingClientRect();const dx=(e.clientX-r.left-drag.startX)/zoom;const dy=(e.clientY-r.top-drag.startY)/zoom;const moving=scene.layers.find(l=>l.id===drag.id);if(!moving)return;const proposed={x:drag.x+dx,y:drag.y+dy};const snapped=snapLayerPosition(moving,proposed,scene.layers,scene.width,scene.height);setGuides(snapped.guides);setScene(s=>({...s,layers:s.layers.map(l=>l.id===drag.id?{...l,x:snapped.x,y:snapped.y}:l)}));}} onPointerUp={()=>{setDrag(null);setGuides(null);}} onPointerLeave={()=>{setDrag(null);setGuides(null);}}>
               <rect width={scene.width} height={scene.height} fill={scene.background}/>
               {previewLayers.map(layer => <g key={layer.id} style={animationStyle(layer)} onPointerDown={e=>{e.stopPropagation();setSelectedId(layer.id);const r=e.currentTarget.ownerSVGElement!.getBoundingClientRect();setDrag({id:layer.id,x:layer.x,y:layer.y,startX:e.clientX-r.left,startY:e.clientY-r.top});}} className="cursor-move">{renderLayer(layer)}</g>)}
+              {guides?.x !== undefined && <line data-editor-ui="true" x1={guides.x} y1="0" x2={guides.x} y2={scene.height} stroke="#38bdf8" strokeWidth="3" strokeDasharray="12 8" pointerEvents="none"/>}
+              {guides?.y !== undefined && <line data-editor-ui="true" x1="0" y1={guides.y} x2={scene.width} y2={guides.y} stroke="#38bdf8" strokeWidth="3" strokeDasharray="12 8" pointerEvents="none"/>}
               {selected && <rect data-editor-ui="true" x={selected.x-8} y={selected.y-8} width={selected.width+16} height={selected.height+16} fill="none" stroke="#22c55e" strokeWidth="5" strokeDasharray="14 10" pointerEvents="none"/>}
             </svg>
           </div>
@@ -187,10 +194,59 @@ export default function ReelEditorClient() {
           </div>}
         </aside>
       </div>
+      {savedConfig && <section className="mt-4 rounded-xl border border-amber-500/40 bg-slate-900 p-3"><div className="mb-2 flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-bold text-amber-200">إعدادات الوضع الافتراضي جاهزة</h2><p className="text-xs text-slate-400">انسخ النص بالكامل والصقه في الشات، وسأستخدمه لتثبيت نفس الوضع كإعداد افتراضي.</p></div><div className="flex gap-2"><button onClick={copySavedConfig} className="rounded-lg bg-amber-600 px-3 py-2 text-sm font-bold text-slate-950">نسخ الإعدادات</button><button onClick={()=>setSavedConfig("")} className="rounded-lg bg-slate-800 px-3 py-2 text-sm">إغلاق</button></div></div><textarea id="saved-layout-json" readOnly value={savedConfig} rows={8} className="w-full rounded-lg border border-slate-700 bg-slate-950 p-3 font-mono text-xs text-slate-200"/></section>}
       <p className="mt-4 text-xs leading-6 text-slate-400">ملاحظة: حفظ JSON يحتفظ بطبقات المشروع وإعداداتها. تصدير SVG/PNG يخرج الإطار الحالي؛ استيراد SVG إلى Canva قد يحافظ على العناصر كرسومات قابلة للتفكيك جزئيًا، لكن الحركات لا تنتقل. تصدير MP4 يتم داخل المتصفح بمحرك Remotion، ويعتمد نجاحه على دعم المتصفح لـ WebCodecs والذاكرة المتاحة.</p>
     </div>
     <style jsx>{`.control{width:100%;border:1px solid #475569;background:#1e293b;border-radius:8px;padding:8px;color:#f8fafc}.control:focus{outline:2px solid #10b981} input[type=range]{accent-color:#10b981}`}</style>
   </main>;
+}
+
+function snapLayerPosition(layer: ReelLayer, proposed: {x:number;y:number}, layers: ReelLayer[], canvasWidth:number, canvasHeight:number) {
+  const threshold = 12;
+  const others = layers.filter(item => item.id !== layer.id && item.visible);
+  const xTargets = [0, canvasWidth / 2, canvasWidth];
+  const yTargets = [0, canvasHeight / 2, canvasHeight];
+  for (const item of others) {
+    xTargets.push(item.x, item.x + item.width / 2, item.x + item.width);
+    yTargets.push(item.y, item.y + item.height / 2, item.y + item.height);
+  }
+  const findSnap = (position:number, size:number, targets:number[]) => {
+    const anchors = [0, size / 2, size];
+    let best = { position, distance: threshold + 0.001, guide: undefined as number | undefined };
+    for (const target of targets) for (const anchor of anchors) {
+      const candidate = target - anchor;
+      const distance = Math.abs(candidate - position);
+      if (distance < best.distance) best = { position: candidate, distance, guide: target };
+    }
+    return best;
+  };
+  let sx = findSnap(proposed.x, layer.width, xTargets);
+  let sy = findSnap(proposed.y, layer.height, yTargets);
+
+  // Snap to equal horizontal gaps when the dragged layer sits between two visible layers.
+  const horizontal = others.slice().sort((a,b) => a.x - b.x);
+  for (let i=0; i<horizontal.length-1; i++) {
+    const left = horizontal[i], right = horizontal[i+1];
+    if (left.x + left.width <= right.x) {
+      const equalGapX = (left.x + left.width + right.x - layer.width) / 2;
+      const distance = Math.abs(equalGapX - proposed.x);
+      if (distance < sx.distance) sx = { position: equalGapX, distance, guide: equalGapX + layer.width/2 };
+    }
+  }
+  // Same idea vertically: equalize the gap between two stacked elements.
+  const vertical = others.slice().sort((a,b) => a.y - b.y);
+  for (let i=0; i<vertical.length-1; i++) {
+    const top = vertical[i], bottom = vertical[i+1];
+    if (top.y + top.height <= bottom.y) {
+      const equalGapY = (top.y + top.height + bottom.y - layer.height) / 2;
+      const distance = Math.abs(equalGapY - proposed.y);
+      if (distance < sy.distance) sy = { position: equalGapY, distance, guide: equalGapY + layer.height/2 };
+    }
+  }
+  return {
+    x: sx.position, y: sy.position,
+    guides: { ...(sx.distance <= threshold ? {x:sx.guide} : {}), ...(sy.distance <= threshold ? {y:sy.guide} : {}) }
+  };
 }
 
 function Field({label,children}:{label:string;children:React.ReactNode}) { return <label className="block space-y-1"><span className="text-xs text-slate-300">{label}</span>{children}</label>; }

@@ -264,6 +264,8 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
   const [drag, setDrag] = useState<{ id: string; x: number; y: number; startX: number; startY: number } | null>(null);
   const [timelineDrag,setTimelineDrag]=useState<{index:number;edge:"left"|"right";startX:number;duration:number;pixelsPerSecond:number}|null>(null);
   const [audioTimelineDrag,setAudioTimelineDrag]=useState<{id:string;startX:number;originalStart:number;pixelsPerSecond:number}|null>(null);
+  const [audioPicker,setAudioPicker]=useState<"music"|"effects"|null>(null);
+  const audioUploadRef=useRef<HTMLInputElement>(null);
   const certificateSegments = useMemo(() => scene.layers.filter(l=>l.id==="empty-template-bg"||/^poster-card-\d+-bg$/.test(l.id)).sort((a,b)=>a.start-b.start).map(l=>({id:l.id,index:Number(l.id.match(/^poster-card-(\d+)-/)?.[1]??-1),title:l.id==="empty-template-bg"?"Empty Template — جميع الشهادات":l.name.replace(/^خلفية شهادة /,""),start:l.start,duration:l.duration,kind:l.id==="empty-template-bg"?"empty" as const:"certificate" as const})),[scene.layers]);
   const updateCertificateDuration = (index: number, duration: number) => setScene(s => {
     const groups = s.layers.filter(layer => /^poster-card-\d+-bg$/.test(layer.id)).sort((a,b)=>a.start-b.start);
@@ -530,32 +532,21 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
       <h3 className="mb-2 font-semibold">Drafts المحفوظة</h3>{savedDrafts.length?savedDrafts.map((d,i)=><button key={d.name+i} onClick={()=>loadDraft(d)} className="mb-2 block w-full rounded-lg bg-slate-800 p-3 text-right"><strong>{d.name}</strong><span className="block text-xs text-slate-400">{d.scene.layers.length} عنصر · {d.scene.duration} ثانية</span></button>):<p className="rounded-lg bg-slate-800/60 p-3 text-sm text-slate-500">لا توجد Drafts بعد. أنشئ Empty، نسّقه، ثم اضغط «حفظ كـ Draft».</p>}
     </div></div>}
     <div className="mx-auto max-w-[1600px]">
-      <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div><h1 className="text-2xl font-extrabold">محرر الريلز — دليلك البنكي</h1><p className="mt-1 text-sm text-slate-400">حرّر كل عنصر على حدة، وشاهد النتيجة قبل التصدير.</p></div>
-        <div className="flex flex-wrap gap-2">
-          <button className="rounded-lg border border-emerald-500/60 px-3 py-2 text-sm text-emerald-200" onClick={saveCurrentDraft}>حفظ كـ Draft</button>
-          <button className="rounded-lg border border-amber-500/60 px-3 py-2 text-sm text-amber-200 hover:bg-amber-950/50" onClick={saveDefaultLayout}>حفظ الإعدادات الحالية كقالب افتراضي</button>
-          <button className="rounded-lg border border-slate-700 px-3 py-2 text-sm hover:bg-slate-800" onClick={exportProject}>حفظ المشروع JSON</button>
-          <button className="rounded-lg border border-slate-700 px-3 py-2 text-sm hover:bg-slate-800" onClick={() => importRef.current?.click()}>فتح مشروع</button>
-          <button className="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-bold hover:bg-emerald-500" onClick={exportSvg}>تصدير SVG لـ Canva</button>
-          <button className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-bold hover:bg-blue-500" onClick={exportPng}>تصدير PNG</button>
-          <button disabled={rendering} className="rounded-lg bg-rose-600 px-3 py-2 text-sm font-bold hover:bg-rose-500 disabled:opacity-50" onClick={exportMp4}>{rendering ? `جاري إنشاء MP4 ${renderProgress}%` : "تحويل إلى MP4"}</button>
-        </div>
+      {audioPicker && <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/75 p-4" onMouseDown={e=>{if(e.target===e.currentTarget)setAudioPicker(null);}}><div className="w-full max-w-lg rounded-2xl border border-slate-700 bg-slate-900 p-5"><div className="mb-4 flex items-center justify-between"><h3 className="font-bold">إضافة صوت إلى {audioPicker==="music"?"مسار الموسيقى":"مسار المؤثرات"}</h3><button onClick={()=>setAudioPicker(null)} className="text-slate-400">✕</button></div><div className="grid grid-cols-2 gap-2"><button onClick={()=>audioUploadRef.current?.click()} className="rounded-xl border border-emerald-600 bg-emerald-950/40 p-4 text-sm font-bold">＋ Upload من الجهاز</button><span className="rounded-xl border border-sky-700 bg-sky-950/40 p-4 text-center text-sm font-bold">Media · مكتبة Dropbox</span></div><div className="mt-4 space-y-2"><p className="text-xs text-slate-400">ملفات Media المتاحة حاليًا من روابط Dropbox المحفوظة بالمحرر:</p>{[...AUDIO_PRESETS,KEYBOARD_SOUND].map(item=><button key={item.src} onClick={()=>{const track=audioPicker;setScene(s=>({...s,audioClips:[...(s.audioClips??[]),{id:uid(),name:item.name,src:item.src,track,start:playhead,duration:Math.max(.1,Math.min(5,s.duration-playhead)),volume:track==="music"?.35:.8}]}));setAudioPicker(null);}} className="flex w-full items-center justify-between rounded-lg bg-slate-800 px-3 py-2 text-right text-sm hover:bg-slate-700"><span>{item.name}</span><span className="text-emerald-300">إضافة</span></button>)}</div><p className="mt-3 text-[10px] text-slate-500">تصفح مجلد Dropbox بالكامل يحتاج ربط Dropbox API؛ هذه القائمة تعرض الملفات التي أُضيفت روابطها للمكتبة حتى الآن.</p></div></div>}
+      <input ref={audioUploadRef} type="file" accept="audio/*" className="hidden" onChange={e=>{const file=e.target.files?.[0];if(!file||!audioPicker)return;const reader=new FileReader();reader.onload=()=>{const track=audioPicker;setScene(s=>({...s,audioClips:[...(s.audioClips??[]),{id:uid(),name:file.name,src:String(reader.result),track,start:playhead,duration:Math.max(.1,Math.min(5,s.duration-playhead)),volume:track==="music"?.35:.8}]}));setAudioPicker(null);e.currentTarget.value="";};reader.readAsDataURL(file);}}/>
+      <header className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900 p-3">
+        <div><h1 className="text-lg font-extrabold">محرر الريلز</h1><p className="text-xs text-slate-400">أدرج العناصر، رتّب المقاطع، ثم صدّر الفيديو.</p></div>
+        <button disabled={rendering} className="rounded-xl bg-emerald-500 px-6 py-3 text-sm font-extrabold text-slate-950 shadow-lg hover:bg-emerald-400 disabled:opacity-50" onClick={exportMp4}>{rendering ? `جارٍ تصدير MP4 · ${renderProgress}%` : "MP4 export"}</button>
       </header>
       <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={e => onImage(e.target.files?.[0])}/>
       <input ref={importRef} type="file" accept="application/json,.json" className="hidden" onChange={e => importProject(e.target.files?.[0])}/>
-      <div className="grid gap-4 xl:grid-cols-[280px_minmax(360px,1fr)_320px]">
+      <div className="grid gap-4 xl:grid-cols-[150px_minmax(360px,1fr)_280px]">
         <aside className="rounded-xl border border-slate-800 bg-slate-900 p-3">
-          <div className="mb-1 flex items-center justify-between"><h2 className="font-bold">الطبقات</h2><span className="text-xs text-slate-400">{scene.layers.length} عنصر</span></div><p className="mb-3 text-[11px] text-slate-500">العنصر الأعلى في القائمة يظهر فوق العناصر التي تحته.</p>
-          <div className="mb-3 grid grid-cols-2 gap-2">
-            {(["text","rect","circle","image"] as ReelLayerType[]).map(type => <button key={type} onClick={() => addLayer(type)} className="rounded-lg bg-slate-800 px-2 py-2 text-xs hover:bg-slate-700">{({text:"＋ نص",rect:"＋ مستطيل",circle:"＋ دائرة",image:"＋ صورة"} as Record<string,string>)[type]}</button>)}
+          <h2 className="mb-3 text-sm font-bold">إدراج</h2>
+          <div className="grid grid-cols-2 gap-2">
+            {(["text","rect","circle","image"] as ReelLayerType[]).map(type=><button key={type} onClick={()=>addLayer(type)} className="rounded-lg border border-slate-700 bg-slate-800 px-2 py-3 text-xs font-semibold hover:border-emerald-500">{({text:"＋ نص",rect:"▭ مستطيل",circle:"◯ دائرة",image:"▧ صورة"} as Record<string,string>)[type]}</button>)}
           </div>
-          <div className="space-y-1">{ordered.map(layer => <div key={layer.id} className={`flex items-center gap-1 rounded-lg p-2 ${selectedId === layer.id ? "bg-emerald-900/60 ring-1 ring-emerald-500" : "bg-slate-800/60"}`}>
-            <button className="min-w-0 flex-1 truncate text-right text-sm" onClick={() => setSelectedId(layer.id)}>{layer.name}</button>
-            <button title={layer.visible ? "إخفاء" : "إظهار"} onClick={() => setScene(s => ({...s,layers:s.layers.map(l=>l.id===layer.id?{...l,visible:!l.visible}:l)}))} className="px-1 text-xs">{layer.visible ? "◉" : "○"}</button>
-            <button title="حذف" onClick={() => {setScene(s=>({...s,layers:s.layers.filter(l=>l.id!==layer.id)})); if(selectedId===layer.id)setSelectedId("");}} className="px-1 text-rose-400">×</button>
-          </div>)}</div>
-          <div className="mt-3 grid grid-cols-2 gap-2"><button onClick={() => moveLayer(-1)} className="rounded bg-slate-800 py-2 text-xs">طبقة للخلف</button><button onClick={() => moveLayer(1)} className="rounded bg-slate-800 py-2 text-xs">طبقة للأمام</button><button onClick={() => moveLayerToEdge("back")} className="rounded bg-slate-800 py-2 text-xs">إرسال إلى الخلف تمامًا</button><button onClick={() => moveLayerToEdge("front")} className="rounded bg-slate-800 py-2 text-xs">إحضار إلى الأمام تمامًا</button></div>
+          <p className="mt-3 text-[11px] leading-5 text-slate-500">اختر أداة ثم أضف العنصر إلى مساحة التصميم. اضغط على العنصر لتحديده وتعديل خصائصه.</p>
         </aside>
 
         <section className="min-w-0 rounded-xl border border-slate-800 bg-slate-900 p-3">
@@ -601,10 +592,10 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
                 const clips=(scene.audioClips??[]).filter(clip=>clip.track===track);
                 return <div key={track} className="mb-2 last:mb-0">
                   <div className={`mb-1 text-[11px] font-bold ${track==="music"?"text-sky-300":"text-amber-300"}`}>{track==="music"?"① الموسيقى الخلفية":"② المؤثرات الصوتية"}</div>
-                  <div className="relative h-10 overflow-hidden rounded border border-slate-700 bg-slate-800" onPointerMove={event=>{if(!audioTimelineDrag)return;const delta=(event.clientX-audioTimelineDrag.startX)/audioTimelineDrag.pixelsPerSecond;moveAudioClip(audioTimelineDrag.id,audioTimelineDrag.originalStart+delta);}} onPointerUp={()=>setAudioTimelineDrag(null)} onPointerCancel={()=>setAudioTimelineDrag(null)} onLostPointerCapture={()=>setAudioTimelineDrag(null)}>
+                  <div className="relative h-10 overflow-hidden rounded border border-slate-700 bg-slate-800" onClick={()=>setAudioPicker(track)} onPointerMove={event=>{if(!audioTimelineDrag)return;const delta=(event.clientX-audioTimelineDrag.startX)/audioTimelineDrag.pixelsPerSecond;moveAudioClip(audioTimelineDrag.id,audioTimelineDrag.originalStart+delta);}} onPointerUp={()=>setAudioTimelineDrag(null)} onPointerCancel={()=>setAudioTimelineDrag(null)} onLostPointerCapture={()=>setAudioTimelineDrag(null)}>
                     <div className="pointer-events-none absolute inset-y-0" style={{left:`${Math.max(0,Math.min(100,playhead/scene.duration*100))}%`}}><div className="h-full border-l-2 border-white/80"/></div>
                     {clips.map(clip=><div key={clip.id} onPointerDown={event=>{event.stopPropagation();event.currentTarget.setPointerCapture(event.pointerId);setAudioTimelineDrag({id:clip.id,startX:event.clientX,originalStart:clip.start,pixelsPerSecond:Math.max(1,event.currentTarget.parentElement!.getBoundingClientRect().width)/Math.max(1,scene.duration)});}} onContextMenu={event=>{event.preventDefault();if(confirm("حذف هذا المقطع الصوتي من الـ Timeline؟"))setScene(s=>({...s,audioClips:s.audioClips?.filter(item=>item.id!==clip.id)}));}} title="اسحب لتغيير توقيت الصوت — Right click للحذف" className={`absolute inset-y-1 flex cursor-grab touch-none select-none items-center justify-center overflow-hidden rounded px-2 text-[10px] font-bold text-white shadow active:cursor-grabbing ${track==="music"?"bg-sky-600":"bg-amber-600"}`} style={{left:`${Math.max(0,clip.start/scene.duration*100)}%`,width:`${Math.max(2,Math.min(100-clip.start/scene.duration*100,(track==="music"?Math.max(0,scene.duration-clip.start):clip.duration)/scene.duration*100))}%`}}><span className="truncate">{clip.name} · {clip.start.toFixed(1)}s</span></div>)}
-                    {clips.length===0&&<span className="absolute inset-0 flex items-center justify-center text-[10px] text-slate-500">لا يوجد مقطع في هذا المسار</span>}
+                    {clips.length===0&&<span className="absolute inset-0 flex items-center justify-center text-[10px] text-slate-500">اضغط هنا لإضافة صوت · Upload أو Media</span>}
                   </div>
                 </div>;
               })}

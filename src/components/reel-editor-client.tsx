@@ -8,14 +8,14 @@ const initialScene: ReelScene = {
   version: 1, width: 1080, height: 1920, fps: 30, duration: 12, background: "#ecfdf5",
   layers: [
     { id: "bg", name: "خلفية العنوان", type: "rect", x: 0, y: 0, width: 1080, height: 610, fill: "#065f46", opacity: 1, rotation: 0, visible: true, start: 0, duration: 12, animation: "none" },
-    { id: "brand", name: "اسم الصفحة", type: "text", x: 90, y: 150, width: 900, height: 100, text: "دليلك البنكي", fill: "#ffffff", fontSize: 58, fontWeight: 800, opacity: 1, rotation: 0, visible: true, start: 0, duration: 12, animation: "rise" },
-    { id: "headline", name: "العنوان الرئيسي", type: "text", x: 50, y: 390, width: 980, height: 140, text: "أفضل شهادات الادخار", fill: "#ffffff", fontSize: 76, fontWeight: 800, opacity: 1, rotation: 0, visible: true, start: 0, duration: 12, animation: "fade" },
-    { id: "subtitle", name: "العنوان الفرعي", type: "text", x: 90, y: 500, width: 900, height: 80, text: "قارن العائد والمدة ودورية الصرف", fill: "#d1fae5", fontSize: 38, fontWeight: 500, opacity: 1, rotation: 0, visible: true, start: 0, duration: 12, animation: "fade" },
-    { id: "panel", name: "بطاقة الشهادة", type: "rect", x: 90, y: 760, width: 900, height: 760, fill: "#ffffff", opacity: 1, rotation: 0, visible: true, start: 0, duration: 12, animation: "rise", radius: 38 },
-    { id: "rate-label", name: "عنوان العائد", type: "text", x: 140, y: 930, width: 800, height: 80, text: "سعر العائد", fill: "#065f46", fontSize: 46, fontWeight: 700, opacity: 1, rotation: 0, visible: true, start: 0, duration: 12, animation: "fade" },
-    { id: "rate", name: "نسبة العائد", type: "text", x: 90, y: 1120, width: 900, height: 180, text: "18.75%", fill: "#059669", fontSize: 132, fontWeight: 900, opacity: 1, rotation: 0, visible: true, start: 0, duration: 12, animation: "zoom" },
-    { id: "details", name: "تفاصيل الشهادة", type: "text", x: 130, y: 1370, width: 820, height: 200, text: "المدة: 3 سنوات\nدورية الصرف: شهري\nالحد الأدنى: 1,000 جنيه", fill: "#334155", fontSize: 42, fontWeight: 600, opacity: 1, rotation: 0, visible: true, start: 0, duration: 12, animation: "fade" },
-    { id: "footer", name: "رابط الموقع", type: "text", x: 40, y: 1780, width: 1000, height: 70, text: "daleelakelbanky.vercel.app", fill: "#065f46", fontSize: 30, fontWeight: 600, opacity: 1, rotation: 0, visible: true, start: 0, duration: 12, animation: "fade" },
+    { id: "brand", name: "اسم الصفحة", type: "text", x: 90, y: 150, width: 900, height: 100, text: "دليلك البنكي", fill: "#ffffff", fontSize: 58, fontWeight: 800, opacity: 1, rotation: 0, visible: true, start: 0, duration: 12, animation: "none" },
+    { id: "headline", name: "العنوان الرئيسي", type: "text", x: 50, y: 390, width: 980, height: 140, text: "أفضل شهادات الادخار", fill: "#ffffff", fontSize: 76, fontWeight: 800, opacity: 1, rotation: 0, visible: true, start: 0, duration: 12, animation: "none" },
+    { id: "subtitle", name: "العنوان الفرعي", type: "text", x: 90, y: 500, width: 900, height: 80, text: "قارن العائد والمدة ودورية الصرف", fill: "#d1fae5", fontSize: 38, fontWeight: 500, opacity: 1, rotation: 0, visible: true, start: 0, duration: 12, animation: "none" },
+    { id: "panel", name: "بطاقة الشهادة", type: "rect", x: 90, y: 760, width: 900, height: 760, fill: "#ffffff", opacity: 1, rotation: 0, visible: true, start: 0, duration: 12, animation: "none", radius: 38 },
+    { id: "rate-label", name: "عنوان العائد", type: "text", x: 140, y: 930, width: 800, height: 80, text: "سعر العائد", fill: "#065f46", fontSize: 46, fontWeight: 700, opacity: 1, rotation: 0, visible: true, start: 0, duration: 12, animation: "none" },
+    { id: "rate", name: "نسبة العائد", type: "text", x: 90, y: 1120, width: 900, height: 180, text: "18.75%", fill: "#059669", fontSize: 132, fontWeight: 900, opacity: 1, rotation: 0, visible: true, start: 0, duration: 12, animation: "none" },
+    { id: "details", name: "تفاصيل الشهادة", type: "text", x: 130, y: 1370, width: 820, height: 200, text: "المدة: 3 سنوات\nدورية الصرف: شهري\nالحد الأدنى: 1,000 جنيه", fill: "#334155", fontSize: 42, fontWeight: 600, opacity: 1, rotation: 0, visible: true, start: 0, duration: 12, animation: "none" },
+    { id: "footer", name: "رابط الموقع", type: "text", x: 40, y: 1780, width: 1000, height: 70, text: "daleelakelbanky.vercel.app", fill: "#065f46", fontSize: 30, fontWeight: 600, opacity: 1, rotation: 0, visible: true, start: 0, duration: 12, animation: "none" },
   ],
 };
 
@@ -67,6 +67,19 @@ export default function ReelEditorClient() {
     applyHistoryScene(next);
   };
   const [selectedId, setSelectedId] = useState("headline");
+  React.useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem("daleelak-reel-editor-default-layout-v1");
+      if (!raw) return;
+      const saved = JSON.parse(raw) as ReelScene;
+      if (saved.version !== 1 || !Array.isArray(saved.layers)) return;
+      sceneRef.current = saved;
+      setSceneState(saved);
+      setSelectedId(saved.layers[0]?.id ?? "");
+    } catch {
+      // Ignore an invalid or unavailable saved default and keep the built-in template.
+    }
+  }, []);
   const [playhead, setPlayhead] = useState(0);
   const [zoom, setZoom] = useState(0.34);
   const [playing, setPlaying] = useState(false);
@@ -91,7 +104,16 @@ export default function ReelEditorClient() {
   }, []);
   const [guides, setGuides] = useState<{ x?: number; y?: number } | null>(null);
   const [savedConfig, setSavedConfig] = useState("");
-  const saveDefaultLayout = () => setSavedConfig(JSON.stringify({ ...scene, savedAs: "reel-editor-default-layout", instructions: "أرسل هذا JSON إلى ChatGPT لتثبيت هذا التصميم كالوضع الافتراضي للمحرر." }, null, 2));
+  const saveDefaultLayout = () => {
+    try {
+      const config = { ...scene, savedAs: "reel-editor-default-layout" };
+      window.localStorage.setItem("daleelak-reel-editor-default-layout-v1", JSON.stringify(config));
+      setSavedConfig(JSON.stringify({ ...config, instructions: "تم حفظ هذا التصميم كقالب افتراضي داخل هذا المتصفح، وسيتم تحميله تلقائيًا عند فتح المحرر." }, null, 2));
+      alert("تم حفظ الإعدادات الحالية كقالب افتراضي. ستُستخدم تلقائيًا عند فتح المحرر مرة أخرى على هذا المتصفح.");
+    } catch {
+      alert("تعذر حفظ القالب. قد تكون مساحة التخزين ممتلئة، خصوصًا إذا كان التصميم يحتوي على صور كبيرة.");
+    }
+  };
   const copySavedConfig = async () => { if (!savedConfig) return; try { await navigator.clipboard.writeText(savedConfig); alert("تم نسخ الإعدادات. يمكنك لصقها هنا في الشات."); } catch { const area = document.getElementById("saved-layout-json") as HTMLTextAreaElement | null; area?.focus(); area?.select(); document.execCommand("copy"); alert("تم تحديد الإعدادات؛ انسخها باستخدام Ctrl+C."); } };
   const fileRef = useRef<HTMLInputElement>(null);
   const importRef = useRef<HTMLInputElement>(null);
@@ -195,7 +217,7 @@ export default function ReelEditorClient() {
       <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div><h1 className="text-2xl font-extrabold">محرر الريلز — دليلك البنكي</h1><p className="mt-1 text-sm text-slate-400">حرّر كل عنصر على حدة، وشاهد النتيجة قبل التصدير.</p></div>
         <div className="flex flex-wrap gap-2">
-          <button className="rounded-lg border border-amber-500/60 px-3 py-2 text-sm text-amber-200 hover:bg-amber-950/50" onClick={saveDefaultLayout}>حفظ الوضع الافتراضي + إعدادات للنسخ</button>
+          <button className="rounded-lg border border-amber-500/60 px-3 py-2 text-sm text-amber-200 hover:bg-amber-950/50" onClick={saveDefaultLayout}>حفظ الإعدادات الحالية كقالب افتراضي</button>
           <button className="rounded-lg border border-slate-700 px-3 py-2 text-sm hover:bg-slate-800" onClick={exportProject}>حفظ المشروع JSON</button>
           <button className="rounded-lg border border-slate-700 px-3 py-2 text-sm hover:bg-slate-800" onClick={() => importRef.current?.click()}>فتح مشروع</button>
           <button className="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-bold hover:bg-emerald-500" onClick={exportSvg}>تصدير SVG لـ Canva</button>

@@ -397,7 +397,7 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
       <div className="mb-4 flex justify-between"><h2 className="text-lg font-bold">اختيار قالب Empty Template</h2><button onClick={()=>setTemplatePickerOpen(false)}>إغلاق</button></div>
       <button onClick={createEmptyTemplate} className="mb-4 w-full rounded-xl border border-emerald-500 bg-emerald-950/50 p-4 text-right"><strong className="block text-emerald-200">＋ Empty</strong><span className="mt-1 block text-xs text-slate-400">كل الشهادات في مقطع واحد، بالترتيب نفسه، أسماء وعوائد وشعارات فقط.</span></button>
       <h3 className="mb-2 font-semibold">Drafts المحفوظة</h3>{savedDrafts.length?savedDrafts.map((d,i)=><button key={d.name+i} onClick={()=>loadDraft(d)} className="mb-2 block w-full rounded-lg bg-slate-800 p-3 text-right"><strong>{d.name}</strong><span className="block text-xs text-slate-400">{d.scene.layers.length} عنصر · {d.scene.duration} ثانية</span></button>):<p className="rounded-lg bg-slate-800/60 p-3 text-sm text-slate-500">لا توجد Drafts بعد. أنشئ Empty، نسّقه، ثم اضغط «حفظ كـ Draft».</p>}
-    </div></div>
+    </div></div>}
     <div className="mx-auto max-w-[1600px]">
       <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div><h1 className="text-2xl font-extrabold">محرر الريلز — دليلك البنكي</h1><p className="mt-1 text-sm text-slate-400">حرّر كل عنصر على حدة، وشاهد النتيجة قبل التصدير.</p></div>

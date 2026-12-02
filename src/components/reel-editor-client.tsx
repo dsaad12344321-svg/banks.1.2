@@ -258,7 +258,7 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
         {id:p+"-rate",name:"نسبة العائد — "+c.title,type:"text",x:x+14,y:y+h*.53,width:w-28,height:h*.34,text:c.rate,fill:"#059669",fontSize:Math.max(28,Math.min(compact?42:58,h*.3,w*.11)),fontWeight:900,opacity:1,rotation:0,visible:true,start,duration,animation:"none"}
       );
     });
-    const headerIds=new Set(["poster-bg","poster-brand","poster-title","poster-subtitle","poster-date"]);
+    const headerIds=new Set(["poster-bg","poster-head","poster-brand","poster-title","poster-subtitle","poster-date"]);
     const shared=s.layers
       .filter(l=>headerIds.has(l.id))
       .map(l=>({...l,duration:start+duration}));

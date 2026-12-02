@@ -3,6 +3,26 @@ import { interpolate, useCurrentFrame, useVideoConfig } from "remotion";
 import type { ReelLayer, ReelScene } from "@/lib/reel-editor-types";
 import { getReelAnimation } from "@/lib/reel-animation";
 
+function wrapLayerText(value: string, maxChars: number): string[] {
+  const output: string[] = [];
+  for (const paragraph of value.split("\n")) {
+    let line = "";
+    for (const word of paragraph.split(/\s+/).filter(Boolean)) {
+      if (word.length > maxChars) {
+        if (line) { output.push(line); line = ""; }
+        for (let i = 0; i < word.length; i += maxChars) output.push(word.slice(i, i + maxChars));
+        continue;
+      }
+      const next = line ? line + " " + word : word;
+      if (next.length > maxChars && line) { output.push(line); line = word; }
+      else line = next;
+    }
+    if (line) output.push(line);
+    if (!paragraph.trim()) output.push("");
+  }
+  return output.length ? output : [""];
+}
+
 export const EditableReel: React.FC<{ scene: ReelScene }> = ({ scene }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -28,8 +48,12 @@ export const EditableReel: React.FC<{ scene: ReelScene }> = ({ scene }) => {
         if (layer.type === "image") return layer.src ? <image key={layer.id} href={layer.src} x={layer.x} y={layer.y} width={layer.width} height={layer.height} preserveAspectRatio="xMidYMid meet" {...common} /> : null;
         const rawText = layer.text ?? "";
         const displayText = layer.animation === "typewriter" ? rawText.slice(0, Math.ceil(rawText.length * animationProgress)) : rawText;
-        return <text key={layer.id} x={layer.x + layer.width / 2} y={layer.y + layer.height / 2} textAnchor="middle" dominantBaseline="middle" fill={layer.fill} fontSize={layer.fontSize ?? 48} fontWeight={layer.fontWeight ?? 700} fontFamily="Cairo, Tajawal, Arial, sans-serif" direction="rtl" unicodeBidi="plaintext" {...common}>
-          {displayText.split("\n").map((line, i) => <tspan key={i} x={layer.x + layer.width / 2} dy={i === 0 ? 0 : (layer.fontSize ?? 48) * 1.3}>{line}</tspan>)}
+        const fontSize = layer.fontSize ?? 48;
+        const lines = wrapLayerText(displayText, Math.max(1, Math.floor(layer.width / (fontSize * 0.58))));
+        const lineHeight = fontSize * 1.25;
+        const firstY = layer.y + (layer.height - lines.length * lineHeight) / 2 + fontSize * 0.85;
+        return <text key={layer.id} x={layer.x + layer.width / 2} y={firstY} textAnchor="middle" fill={layer.fill} fontSize={fontSize} fontWeight={layer.fontWeight ?? 700} fontFamily="Cairo, Tajawal, Arial, sans-serif" direction="rtl" unicodeBidi="plaintext" {...common}>
+          {lines.map((line, i) => <tspan key={i} x={layer.x + layer.width / 2} dy={i === 0 ? 0 : lineHeight}>{line}</tspan>)}
         </text>;
       })}
     </svg>

@@ -38,7 +38,7 @@ function sceneFromGenericPoster(data: PosterData): ReelScene {
 
 
 function sceneFromPoster(data: PosterData): ReelScene {
-  if (data.type !== "certificates") return sceneFromGenericPoster(data);
+  if (data.type !== "certificates" || data.cards.length !== 1) return sceneFromGenericPoster(data);
 
   const duration = 12;
   const layers: ReelLayer[] = [
@@ -50,9 +50,7 @@ function sceneFromPoster(data: PosterData): ReelScene {
     { id: "poster-date", name: "تاريخ التحديث", type: "text", x: 55, y: 507.5, width: 970, height: 55, text: "تاريخ التحديث: " + data.issueDate, fill: "#ffffff", fontSize: 27, fontWeight: 600, opacity: 1, rotation: 0, visible: true, start: 0, duration, animation: "none" },
   ];
 
-  const cards = data.cards.length ? data.cards : [{
-    id: "empty-certificate", eyebrow: "البنك", title: "اختر شهادة", rate: "", details: [], example: undefined,
-  } as ReelCardData];
+  const cards = data.cards;
 
   cards.forEach((card, index) => {
     const prefix = "poster-card-" + index;

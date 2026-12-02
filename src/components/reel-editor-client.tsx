@@ -3,6 +3,7 @@
 import React, { useMemo, useRef, useState } from "react";
 import type { ReelLayer, ReelScene, ReelLayerType } from "@/lib/reel-editor-types";
 import { EditableReel } from "@/remotion/EditableReel";
+import { getReelAnimation } from "@/lib/reel-animation";
 
 const initialScene: ReelScene = {
   version: 1, width: 1080, height: 1920, fps: 30, duration: 12, background: "#ecfdf5",
@@ -199,10 +200,9 @@ export default function ReelEditorClient() {
   };
   const animationStyle = (layer: ReelLayer) => {
     const progress = Math.max(0, Math.min(1, (playhead - layer.start) / Math.max(0.15, Math.min(0.8, layer.duration * 0.2))));
-    const opacity = layer.animation === "fade" && (playing || playhead > layer.start) ? progress : 1;
-    const translate = layer.animation === "rise" ? (1 - progress) * 90 : 0;
-    const scale = layer.animation === "zoom" ? 0.72 + progress * 0.28 : 1;
-    return { opacity: layer.opacity * opacity, transform: `translate(0 ${translate}px) scale(${scale}) rotate(${layer.rotation}deg)` };
+    const motion = getReelAnimation(layer.animation, progress);
+    const opacity = layer.animation === "fade" && !(playing || playhead > layer.start) ? 1 : motion.opacity;
+    return { opacity: layer.opacity * opacity, transform: `translate(${motion.x}px, ${motion.y}px) scale(${motion.scale}) rotate(${layer.rotation + motion.rotate}deg)` };
   };
   const renderLayer = (layer: ReelLayer) => {
     const common = { opacity: layer.opacity, transform: `rotate(${layer.rotation} ${layer.x + layer.width / 2} ${layer.y + layer.height / 2})` };
@@ -271,7 +271,7 @@ export default function ReelEditorClient() {
             <div className="grid grid-cols-2 gap-2">{([["X", "x"],["Y","y"],["العرض","width"],["الارتفاع","height"],["الدوران","rotation"]] as const).map(([label,key])=><Field key={key} label={label}><input type="number" value={selected[key]} onChange={e=>patchLayer({[key]:Number(e.target.value)} as Partial<ReelLayer>)} className="control"/></Field>)}</div>
             <Field label={`الشفافية ${Math.round(selected.opacity*100)}%`}><input type="range" min="0" max="1" step="0.01" value={selected.opacity} onChange={e=>patchLayer({opacity:Number(e.target.value)})} className="w-full"/></Field>
             <div className="border-t border-slate-700 pt-3"><h3 className="mb-2 font-semibold">الحركة والتوقيت</h3>
-              <Field label="نوع الحركة"><select value={selected.animation} onChange={e=>patchLayer({animation:e.target.value as ReelLayer["animation"]})} className="control"><option value="none">بدون</option><option value="fade">ظهور تدريجي</option><option value="rise">صعود</option><option value="zoom">تكبير</option></select></Field>
+              <Field label="نوع الحركة"><select value={selected.animation} onChange={e=>patchLayer({animation:e.target.value as ReelLayer["animation"]})} className="control"><option value="none">بدون حركة</option><option value="fade">ظهور تدريجي Fade</option><option value="rise">صعود Rise</option><option value="zoom">تكبير Zoom</option><option value="slide-left">دخول من اليسار</option><option value="slide-right">دخول من اليمين</option><option value="bounce">ارتداد Bounce</option><option value="rotate">دوران Rotate</option><option value="pop">ظهور منبثق Pop</option><option value="pulse">نبض Pulse</option><option value="flip">قلب Flip</option></select></Field>
               <div className="grid grid-cols-2 gap-2"><Field label="بداية (ث)"><input type="number" min="0" step="0.1" value={selected.start} onChange={e=>patchLayer({start:Number(e.target.value)})} className="control"/></Field><Field label="المدة (ث)"><input type="number" min="0.1" step="0.1" value={selected.duration} onChange={e=>patchLayer({duration:Number(e.target.value)})} className="control"/></Field></div>
             </div>
           </div>}

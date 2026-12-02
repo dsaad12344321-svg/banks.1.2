@@ -38,9 +38,51 @@ function sceneFromGenericPoster(data: PosterData): ReelScene {
 
 
 function sceneFromPoster(data: PosterData): ReelScene {
-  if (data.type !== "certificates" || data.cards.length !== 1) return sceneFromGenericPoster(data);
+  if (data.type !== "certificates" || data.cards.length <= 1) {
+    if (data.type === "certificates" && data.cards.length === 1) return sceneFromSingleCertificate(data);
+    return sceneFromGenericPoster(data);
+  }
+  const clipDuration = 5;
+  const transition = 0.5;
+  const step = clipDuration - transition;
+  const totalDuration = data.cards.length * clipDuration - transition * (data.cards.length - 1);
+  const template = sceneFromSingleCertificate({ ...data, cards: [data.cards[0]] });
+  const shared = template.layers.filter(layer => !layer.id.startsWith("poster-card-"));
+  const templateCard = template.layers.filter(layer => layer.id.startsWith("poster-card-0-"));
+  const cardLayers: ReelLayer[] = [];
+  data.cards.forEach((card, index) => {
+    const prefix = "poster-card-" + index;
+    const clipStart = index * step;
+    const values: Record<string, string> = {
+      "-eyebrow": card.eyebrow,
+      "-title": card.title,
+      "-rate": card.rate,
+      "-details": card.details.join("\\n"),
+      "-example": card.example ? "مثال عملي:\\n" + card.example : "",
+    };
+    templateCard.forEach(source => {
+      const suffix = source.id.replace("poster-card-0", "");
+      if (suffix === "-example" && !card.example) return;
+      const textValue = values[suffix];
+      const layer = {
+        ...source,
+        id: prefix + suffix,
+        name: source.name.replace(/— .+$/, "— " + card.title).replace(/^خلفية شهادة .+$/, "خلفية شهادة " + card.title),
+        start: clipStart,
+        duration: clipDuration,
+        animation: (index > 0 && source.type !== "rect" ? "fade" : source.animation) as ReelLayer["animation"],
+        ...(source.type === "text" && textValue !== undefined ? { text: textValue } : {}),
+      };
+      cardLayers.push(layer);
+    });
+  });
+  const layers = shared.map(layer => ({ ...layer, duration: totalDuration }));
+  return { ...template, duration: totalDuration, layers: [...layers, ...cardLayers] };
+}
 
+function sceneFromSingleCertificate(data: PosterData): ReelScene {
   const duration = 12;
+  const card = data.cards[0];
   const layers: ReelLayer[] = [
     { id: "poster-bg", name: "خلفية البوستر", type: "rect", x: -18.38235294117647, y: 40.441176470588175, width: 1080, height: 1920, fill: "#f8fafc", opacity: 1, rotation: 0, visible: true, start: 0, duration, animation: "none" },
     { id: "poster-head", name: "خلفية العنوان", type: "rect", x: 0, y: 0, width: 1080, height: 590, fill: "#065f46", opacity: 1, rotation: 0, visible: true, start: 0, duration, animation: "none" },
@@ -48,38 +90,17 @@ function sceneFromPoster(data: PosterData): ReelScene {
     { id: "poster-title", name: "عنوان البوستر", type: "text", x: 26.617647058823536, y: 195.625, width: 990, height: 140, text: data.title, fill: "#ffffff", fontSize: 60, fontWeight: 900, opacity: 1, rotation: 0, visible: true, start: 0, duration, animation: "none" },
     { id: "poster-subtitle", name: "العنوان الفرعي", type: "text", x: 55, y: 386.25, width: 970, height: 80, text: data.subtitle, fill: "#d1fae5", fontSize: 35, fontWeight: 600, opacity: 1, rotation: 0, visible: true, start: 0, duration, animation: "none" },
     { id: "poster-date", name: "تاريخ التحديث", type: "text", x: 55, y: 507.5, width: 970, height: 55, text: "تاريخ التحديث: " + data.issueDate, fill: "#ffffff", fontSize: 27, fontWeight: 600, opacity: 1, rotation: 0, visible: true, start: 0, duration, animation: "none" },
-  ];
-
-  const cards = data.cards;
-
-  cards.forEach((card, index) => {
-    const prefix = "poster-card-" + index;
-    const single = cards.length === 1;
-    const top = single ? 625 : 625 + index * (930 / cards.length);
-    const cardHeight = single ? 1000 : Math.max(260, 930 / cards.length - 18);
-    const scale = single ? 1 : Math.min(1, cardHeight / 1000);
-    const x = single ? 55 : 55;
-    const width = 970;
-    const at = (value: number) => single ? value : top + (value - 625) * scale;
-    const h = single ? cardHeight : cardHeight;
-    layers.push(
-      { id: prefix + "-bg", name: "خلفية شهادة " + card.title, type: "rect", x, y: top, width, height: h, fill: "#ffffff", opacity: 1, rotation: 0, visible: true, start: 0, duration, animation: "none", radius: 24 },
-      { id: prefix + "-eyebrow", name: "البنك أو التصنيف — " + card.title, type: "text", x: single ? 61.617647058823536 : 80, y: single ? 692.1470588235294 : at(692.1470588235294), width: 920, height: single ? 38 : 38 * scale, text: card.eyebrow, fill: "#065f46", fontSize: single ? 26 : Math.max(16, 26 * scale), fontWeight: 700, opacity: 1, rotation: 0, visible: true, start: 0, duration, animation: "none" },
-      { id: prefix + "-title", name: "اسم المنتج — " + card.title, type: "text", x: single ? 61.617647058823536 : 80, y: single ? 796.9705882352941 : at(796.9705882352941), width: 920, height: single ? 52 : 52 * scale, text: card.title, fill: "#0f172a", fontSize: single ? 31 : Math.max(17, 31 * scale), fontWeight: 800, opacity: 1, rotation: 0, visible: true, start: 0, duration, animation: "none" },
-      { id: prefix + "-rate", name: "العائد — " + card.title, type: "text", x: 80, y: single ? 983.5882352941176 : at(983.5882352941176), width: 920, height: single ? 72 : 72 * scale, text: card.rate, fill: "#059669", fontSize: single ? 150 : Math.max(38, 150 * scale), fontWeight: 900, opacity: 1, rotation: 0, visible: true, start: 0, duration, animation: "none" },
-      { id: prefix + "-details", name: "تفاصيل الشهادة — " + card.title, type: "text", x: 80, y: single ? 1272.5 : at(1272.5), width: 920, height: single ? 150 : Math.max(45, 150 * scale), text: card.details.join("\n"), fill: "#334155", fontSize: single ? 60 : Math.max(15, 60 * scale), fontWeight: 600, opacity: 1, rotation: 0, visible: true, start: 0, duration, animation: "none" },
-      ...(card.example ? [{ id: prefix + "-example", name: "المثال العملي — " + card.title, type: "text" as const, x: 80, y: single ? 1712.9411764705883 : at(1712.9411764705883), width: 920, height: single ? 55 : Math.max(35, 55 * scale), text: "مثال عملي:\n" + card.example, fill: "#065f46", fontSize: single ? 34 : Math.max(13, 34 * scale), fontWeight: 700, opacity: 1, rotation: 0, visible: true, start: 0, duration, animation: "none" as const }] : [])
-    );
-  });
-
-  layers.push(
+    { id: "poster-card-0-bg", name: "خلفية شهادة " + card.title, type: "rect", x: 55, y: 625, width: 970, height: 1000, fill: "#ffffff", opacity: 1, rotation: 0, visible: true, start: 0, duration, animation: "none", radius: 24 },
+    { id: "poster-card-0-eyebrow", name: "البنك أو التصنيف — " + card.title, type: "text", x: 61.617647058823536, y: 692.1470588235294, width: 920, height: 38, text: card.eyebrow, fill: "#065f46", fontSize: 26, fontWeight: 700, opacity: 1, rotation: 0, visible: true, start: 0, duration, animation: "none" },
+    { id: "poster-card-0-title", name: "اسم المنتج — " + card.title, type: "text", x: 61.617647058823536, y: 796.9705882352941, width: 920, height: 52, text: card.title, fill: "#0f172a", fontSize: 31, fontWeight: 800, opacity: 1, rotation: 0, visible: true, start: 0, duration, animation: "none" },
+    { id: "poster-card-0-rate", name: "العائد — " + card.title, type: "text", x: 80, y: 983.5882352941176, width: 920, height: 72, text: card.rate, fill: "#059669", fontSize: 150, fontWeight: 900, opacity: 1, rotation: 0, visible: true, start: 0, duration, animation: "none" },
+    { id: "poster-card-0-details", name: "تفاصيل الشهادة — " + card.title, type: "text", x: 80, y: 1272.5, width: 920, height: 150, text: card.details.join("\\n"), fill: "#334155", fontSize: 60, fontWeight: 600, opacity: 1, rotation: 0, visible: true, start: 0, duration, animation: "none" },
+    ...(card.example ? [{ id: "poster-card-0-example", name: "المثال العملي — " + card.title, type: "text" as const, x: 80, y: 1712.9411764705883, width: 920, height: 55, text: "مثال عملي:\\n" + card.example, fill: "#065f46", fontSize: 34, fontWeight: 700, opacity: 1, rotation: 0, visible: true, start: 0, duration, animation: "none" as const }] : []),
     { id: "poster-footer", name: "رابط الموقع", type: "text", x: 40, y: 1835, width: 1000, height: 50, text: "daleelakelbanky.vercel.app", fill: "#065f46", fontSize: 27, fontWeight: 700, opacity: 1, rotation: 0, visible: true, start: 0, duration, animation: "none" },
     { id: "poster-logo", name: "شعار دليلك البنكي", type: "image", x: -10, y: 885, width: 1100, height: 1000, fill: "#ffffff", fontSize: 48, fontWeight: 700, opacity: 0.6, rotation: 0, visible: true, start: 0, duration, animation: "none", radius: 24, src: "/logo.png" }
-  );
-
+  ];
   return { version: 1, width: 1080, height: 1920, fps: 30, duration, background: "#f8fafc", layers };
 }
-
 function wrapLayerText(value: string, maxChars: number): string[] {
   const output: string[] = [];
   for (const paragraph of value.split("\n")) {

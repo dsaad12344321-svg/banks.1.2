@@ -232,7 +232,7 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
     order.forEach((group,i)=>{const id=Number(group.id.match(/^poster-card-(\d+)-/)?.[1]);starts.set(id,cursor);cursor+=group.duration-(i<order.length-1?0.5:0);});
     const layers=s.layers.map(layer=>{const m=layer.id.match(/^poster-card-(\d+)-/);if(!m)return layer;const start=starts.get(Number(m[1]));return start===undefined?layer:{...layer,start};});
     const total=Math.max(1,...layers.map(layer=>layer.start+layer.duration));
-    return {...s,duration:total,layers};
+    return {...s,duration:total,layers:layers.map(layer=>layer.id.startsWith("poster-card-")?layer:{...layer,duration:total})};
   });
 
   React.useEffect(() => {

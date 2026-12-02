@@ -97,7 +97,7 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
     undoStackRef.current.push(sceneRef.current);
     applyHistoryScene(next);
   };
-  const [selectedId, setSelectedId] = useState("headline");
+  const [selectedId, setSelectedId] = useState(posterData ? "poster-title" : "headline");
   React.useEffect(() => {
     try {
       if (posterData) return;
@@ -120,6 +120,15 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
   const tickPlayhead = React.useCallback((value: number) => setPlayhead(value), []);
   const stopPlayback = React.useCallback(() => setPlaying(false), []);
   const [drag, setDrag] = useState<{ id: string; x: number; y: number; startX: number; startY: number } | null>(null);
+  React.useEffect(() => {
+    if (!posterData) return;
+    const nextScene = sceneFromPoster(posterData);
+    sceneRef.current = nextScene;
+    setSceneState(nextScene);
+    undoStackRef.current = [];
+    redoStackRef.current = [];
+    setSelectedId("poster-title");
+  }, [posterData]);
   React.useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (!(event.ctrlKey || event.metaKey) || event.altKey) return;

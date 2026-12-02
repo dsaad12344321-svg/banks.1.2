@@ -56,9 +56,10 @@ const download = (name: string, content: string, type: string) => {
   URL.revokeObjectURL(url);
 };
 
-export default function ReelEditorClient() {
-  const [scene, setSceneState] = useState<ReelScene>(initialScene);
-  const sceneRef = useRef<ReelScene>(initialScene);
+export default function ReelEditorClient({ posterData }: { posterData?: PosterData } = {}) {
+  const startingScene = posterData ? sceneFromPoster(posterData) : initialScene;
+  const [scene, setSceneState] = useState<ReelScene>(startingScene);
+  const sceneRef = useRef<ReelScene>(startingScene);
   const undoStackRef = useRef<ReelScene[]>([]);
   const redoStackRef = useRef<ReelScene[]>([]);
   const draggingRef = useRef(false);
@@ -99,6 +100,7 @@ export default function ReelEditorClient() {
   const [selectedId, setSelectedId] = useState("headline");
   React.useEffect(() => {
     try {
+      if (posterData) return;
       const raw = window.localStorage.getItem("daleelak-reel-editor-default-layout-v1");
       if (!raw) return;
       const saved = JSON.parse(raw) as ReelScene;

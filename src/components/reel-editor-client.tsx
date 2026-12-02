@@ -230,14 +230,40 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
   React.useEffect(()=>{try{const v=localStorage.getItem("daleelak-reel-template-drafts-v1");if(v)setSavedDrafts(JSON.parse(v));}catch{}},[]);
   const addEmptyTemplate=()=>setTemplatePickerOpen(true);
   const createEmptyTemplate=()=>{if(!posterData?.cards?.length)return;setScene(s=>{
-    const start=s.duration,duration=8,gap=16,n=posterData.cards.length,h=Math.max(100,Math.min(210,(s.height-420-gap*(n-1))/n)),w=s.width-140,left=70,top=Math.max(210,(s.height-(h*n+gap*(n-1)))/2);
+    const start=s.duration,duration=8,n=posterData.cards.length;
+    const area={x:64,y:650,width:s.width-128,height:1160};
+    const layouts:Record<number,Array<{row:number;col:number}>>={
+      1:[{row:0,col:0}],
+      2:[{row:0,col:0},{row:0,col:1}],
+      3:[{row:0,col:0},{row:0,col:1},{row:1,col:0.5}],
+      4:[{row:0,col:0},{row:0,col:1},{row:1,col:0},{row:1,col:1}],
+      5:[{row:0,col:0.5},{row:1,col:0},{row:1,col:1},{row:2,col:0},{row:2,col:1}],
+      6:[{row:0,col:0},{row:0,col:1},{row:0,col:2},{row:1,col:0},{row:1,col:1},{row:1,col:2}],
+      7:[{row:0,col:0},{row:0,col:1},{row:0,col:2},{row:1,col:0},{row:1,col:1},{row:1,col:2},{row:2,col:1}],
+      8:[{row:0,col:0},{row:0,col:1},{row:1,col:0},{row:1,col:1},{row:2,col:0},{row:2,col:1},{row:3,col:0},{row:3,col:1}],
+      9:[{row:0,col:0},{row:0,col:1},{row:0,col:2},{row:1,col:0},{row:1,col:1},{row:1,col:2},{row:2,col:0},{row:2,col:1},{row:2,col:2}],
+    };
+    const positions=layouts[n]??layouts[9];
+    const rows=Math.max(...positions.map(p=>p.row))+1;
+    const cols=Math.max(...positions.map(p=>p.col))+1;
+    const gap=22,cellW=(area.width-gap*(cols-1))/cols,cellH=(area.height-gap*(rows-1))/rows;
     const layers:ReelLayer[]=[{id:"empty-template-bg",name:"Empty Template — جميع الشهادات",type:"rect",x:0,y:0,width:s.width,height:s.height,fill:"#fff",opacity:0,rotation:0,visible:true,start,duration,animation:"none"}];
-    posterData.cards.forEach((c,i)=>{const y=top+i*(h+gap),p="empty-template-card-"+i,z=Math.min(90,h-20);layers.push(
-      {id:p+"-bg",name:"خلفية — "+c.title,type:"rect",x:left,y,width:w,height:h,fill:"#fff",opacity:1,rotation:0,visible:true,start,duration,animation:"none",radius:16},
-      ...(c.logo?[{id:p+"-logo",name:"شعار البنك — "+c.eyebrow,type:"image" as const,x:left+16,y:y+(h-z)/2,width:z,height:z,src:c.logo,fill:"#fff",opacity:1,rotation:0,visible:true,start,duration,animation:"none" as const}]:[]),
-      {id:p+"-title",name:"اسم الشهادة — "+c.title,type:"text",x:left+120,y:y+h*.1,width:w-140,height:h*.4,text:c.title,fill:"#0f172a",fontSize:Math.min(36,h*.22),fontWeight:800,opacity:1,rotation:0,visible:true,start,duration,animation:"none"},
-      {id:p+"-rate",name:"نسبة العائد — "+c.title,type:"text",x:left+120,y:y+h*.53,width:w-140,height:h*.35,text:c.rate,fill:"#059669",fontSize:Math.min(46,h*.28),fontWeight:900,opacity:1,rotation:0,visible:true,start,duration,animation:"none"});});
-    const shared=s.layers.map(l=>l.id.startsWith("poster-card-")?l:{...l,duration:start+duration});return {...s,duration:start+duration,layers:[...shared,...layers]};});setTemplatePickerOpen(false);};
+    posterData.cards.forEach((c,i)=>{
+      const pos=positions[i]??{row:Math.floor(i/cols),col:i%cols};
+      const w=cellW,h=cellH,x=area.x+pos.col*(cellW+gap),y=area.y+pos.row*(cellH+gap),p="empty-template-card-"+i;
+      const compact=n>=6;
+      layers.push(
+        {id:p+"-bg",name:"خلفية — "+c.title,type:"rect",x,y,width:w,height:h,fill:"#fff",opacity:1,rotation:0,visible:true,start,duration,animation:"none",radius:18},
+        {id:p+"-title",name:"اسم الشهادة — "+c.title,type:"text",x:x+14,y:y+h*.16,width:w-28,height:h*.3,text:c.title,fill:"#0f172a",fontSize:Math.max(20,Math.min(compact?30:42,h*.22,w*.075)),fontWeight:800,opacity:1,rotation:0,visible:true,start,duration,animation:"none"},
+        {id:p+"-rate",name:"نسبة العائد — "+c.title,type:"text",x:x+14,y:y+h*.53,width:w-28,height:h*.34,text:c.rate,fill:"#059669",fontSize:Math.max(28,Math.min(compact?42:58,h*.3,w*.11)),fontWeight:900,opacity:1,rotation:0,visible:true,start,duration,animation:"none"}
+      );
+    });
+    const headerIds=new Set(["poster-bg","poster-brand","poster-title","poster-subtitle","poster-date"]);
+    const shared=s.layers
+      .filter(l=>headerIds.has(l.id))
+      .map(l=>({...l,duration:start+duration}));
+    return {...s,duration:start+duration,layers:[...shared,...s.layers.filter(l=>l.id.startsWith("poster-card-")),...layers]};
+  });setTemplatePickerOpen(false);};
   const loadDraft=(d:{name:string;scene:ReelScene})=>{setScene(d.scene);setSelectedId(d.scene.layers[0]?.id??"");setPlayhead(0);setTemplatePickerOpen(false);};
   const saveCurrentDraft=()=>{const name=prompt("اسم الـ Draft الجديد:");if(!name?.trim())return;const next=[...savedDrafts.filter(d=>d.name!==name.trim()),{name:name.trim(),scene}];try{localStorage.setItem("daleelak-reel-template-drafts-v1",JSON.stringify(next));setSavedDrafts(next);alert("تم حفظ الـ Draft.");}catch{alert("تعذر حفظ الـ Draft.");}};
   const deleteTimelineSegment=(id:string)=>{const prefix=id==="empty-template-bg"?"empty-template-":id.replace(/-bg$/,"-");const remove=(v:string)=>id==="empty-template-bg"?(v===id||v.startsWith(prefix)):v.startsWith(prefix);setScene(s=>{const layers=s.layers.filter(l=>!remove(l.id)),duration=Math.max(1,...layers.map(l=>l.start+l.duration));return {...s,duration,layers:layers.map(l=>l.id.startsWith("poster-card-")||l.id.startsWith("empty-template-")?l:{...l,duration})};});setSelectedId(v=>remove(v)?"":v);};

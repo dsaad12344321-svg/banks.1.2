@@ -242,6 +242,51 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
   const saveCurrentDraft=()=>{const name=prompt("اسم الـ Draft الجديد:");if(!name?.trim())return;const next=[...savedDrafts.filter(d=>d.name!==name.trim()),{name:name.trim(),scene}];try{localStorage.setItem("daleelak-reel-template-drafts-v1",JSON.stringify(next));setSavedDrafts(next);alert("تم حفظ الـ Draft.");}catch{alert("تعذر حفظ الـ Draft.");}};
   const deleteTimelineSegment=(id:string)=>{const prefix=id==="empty-template-bg"?"empty-template-":id.replace(/-bg$/,"-");const remove=(v:string)=>id==="empty-template-bg"?(v===id||v.startsWith(prefix)):v.startsWith(prefix);setScene(s=>{const layers=s.layers.filter(l=>!remove(l.id)),duration=Math.max(1,...layers.map(l=>l.start+l.duration));return {...s,duration,layers:layers.map(l=>l.id.startsWith("poster-card-")||l.id.startsWith("empty-template-")?l:{...l,duration})};});setSelectedId(v=>remove(v)?"":v);};
 
+  const reorderCertificateSegments = (fromId: string, toId: string) => {
+    if (fromId === toId) return;
+    setScene(s => {
+      const groups = s.layers
+        .filter(layer => layer.id === "empty-template-bg" || /^poster-card-\d+-bg$/.test(layer.id))
+        .sort((a, b) => a.start - b.start);
+      const fromIndex = groups.findIndex(group => group.id === fromId);
+      const toIndex = groups.findIndex(group => group.id === toId);
+      if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex) return s;
+
+      const ordered = [...groups];
+      const [moving] = ordered.splice(fromIndex, 1);
+      ordered.splice(toIndex, 0, moving);
+
+      let cursor = 0;
+      const starts = new Map<string, number>();
+      ordered.forEach((group, index) => {
+        starts.set(group.id, cursor);
+        cursor += Math.max(0.1, group.duration - (index < ordered.length - 1 ? 0.5 : 0));
+      });
+
+      const layers = s.layers.map(layer => {
+        let groupId: string | null = null;
+        if (layer.id === "empty-template-bg" || layer.id.startsWith("empty-template-card-")) {
+          groupId = "empty-template-bg";
+        } else {
+          const match = layer.id.match(/^(poster-card-\d+)-/);
+          if (match) groupId = match[1] + "-bg";
+        }
+        const start = groupId ? starts.get(groupId) : undefined;
+        return start === undefined ? layer : { ...layer, start };
+      });
+      const total = Math.max(1, ...layers.map(layer => layer.start + layer.duration));
+      return {
+        ...s,
+        duration: total,
+        layers: layers.map(layer =>
+          layer.id.startsWith("poster-card-") || layer.id.startsWith("empty-template-")
+            ? layer
+            : { ...layer, duration: total }
+        ),
+      };
+    });
+  };
+
   const moveCertificateSegment = (index: number, direction: -1 | 1) => setScene(s => {
     const groups=s.layers.filter(layer=>/^poster-card-\d+-bg$/.test(layer.id)).sort((a,b)=>a.start-b.start);
     if(!groups[index]||!groups[index+direction])return s;
@@ -446,7 +491,7 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
           {certificateSegments.length > 1 && <div className="mt-3 rounded-lg border border-slate-700 bg-slate-950/70 p-3">
             <div className="mb-2 flex items-center justify-between gap-2"><strong className="text-sm">ترتيب الشهادات ومددها</strong><span className="text-xs text-slate-400">مدة الريل: {scene.duration.toFixed(1)} ث</span></div>
             <div className="flex min-h-14 w-full overflow-hidden rounded-lg bg-slate-800" onPointerMove={event=>{if(!timelineDrag)return;const delta=(event.clientX-timelineDrag.startX)/timelineDrag.pixelsPerSecond;if(timelineDrag.edge==="right")updateCertificateDuration(timelineDrag.index,timelineDrag.duration+delta);else if(timelineDrag.index>0)updateCertificateDuration(timelineDrag.index-1,timelineDrag.duration-delta);}} onPointerUp={()=>setTimelineDrag(null)} onPointerCancel={()=>setTimelineDrag(null)}>
-              {certificateSegments.map((segment,index)=><div key={segment.id} onContextMenu={e=>{e.preventDefault();if(confirm("حذف هذا العنصر من الـ Timeline؟"))deleteTimelineSegment(segment.id);}} title="Right click لحذف المقطع" className={`relative flex min-w-0 items-center justify-center border-l border-white/20 px-2 text-center ${segment.kind==="empty"?"bg-violet-800":"bg-emerald-800"}`} style={{flexGrow:segment.duration,flexBasis:0}}>
+              {certificateSegments.map((segment,index)=><div key={segment.id} draggable onDragStart={event=>{event.dataTransfer.effectAllowed="move";event.dataTransfer.setData("text/timeline-segment",segment.id);}} onDragOver={event=>{event.preventDefault();event.dataTransfer.dropEffect="move";}} onDrop={event=>{event.preventDefault();const fromId=event.dataTransfer.getData("text/timeline-segment");if(fromId)reorderCertificateSegments(fromId,segment.id);}} onDragEnd={event=>{event.currentTarget.blur();}} onContextMenu={e=>{e.preventDefault();if(confirm("حذف هذا العنصر من الـ Timeline؟"))deleteTimelineSegment(segment.id);}} title="اسحب المقطع بالزر الأيسر لإعادة ترتيبه — Right click لحذفه" className={`relative flex min-w-0 cursor-grab items-center justify-center border-l border-white/20 px-2 text-center active:cursor-grabbing ${segment.kind==="empty"?"bg-violet-800":"bg-emerald-800"}`} style={{flexGrow:segment.duration,flexBasis:0}}>
                 <span className="pointer-events-none truncate text-xs font-bold">{index+1}. {segment.title}</span><span className="pointer-events-none absolute bottom-1 text-[10px] text-emerald-100">{segment.duration.toFixed(1)} ث</span><button aria-label="تغيير بداية الشهادة" className="absolute inset-y-0 left-0 z-10 w-3 cursor-ew-resize bg-emerald-300/50 hover:bg-emerald-200" onPointerDown={event=>{event.currentTarget.setPointerCapture(event.pointerId);setTimelineDrag({index,edge:"left",startX:event.clientX,duration:certificateSegments[index-1]?.duration??segment.duration,pixelsPerSecond:Math.max(8,event.currentTarget.parentElement?.parentElement?.getBoundingClientRect().width??600)/Math.max(1,scene.duration)});}}/><button aria-label="تغيير نهاية الشهادة" className="absolute inset-y-0 right-0 z-10 w-3 cursor-ew-resize bg-emerald-300/50 hover:bg-emerald-200" onPointerDown={event=>{event.currentTarget.setPointerCapture(event.pointerId);setTimelineDrag({index,edge:"right",startX:event.clientX,duration:segment.duration,pixelsPerSecond:Math.max(8,event.currentTarget.parentElement?.parentElement?.getBoundingClientRect().width??600)/Math.max(1,scene.duration)});}}/>
               </div>)}
             </div>

@@ -27,11 +27,32 @@ function sceneFromPoster(data: PosterData): ReelScene {
       {id:p+"-eyebrow",name:"البنك أو التصنيف — "+c.title,type:"text",x:80,y:y+12,width:920,height:compact?30:38,text:c.eyebrow,fill:dark,fontSize:compact?19:26,fontWeight:700,opacity:1,rotation:0,visible:true,start:0,duration:12,animation:"none"},
       {id:p+"-title",name:"اسم المنتج — "+c.title,type:"text",x:80,y:y+(compact?44:58),width:920,height:compact?40:52,text:c.title,fill:"#0f172a",fontSize:compact?23:31,fontWeight:800,opacity:1,rotation:0,visible:true,start:0,duration:12,animation:"none"},
       {id:p+"-rate",name:"العائد — "+c.title,type:"text",x:80,y:y+(compact?85:120),width:920,height:compact?48:72,text:c.rate,fill:accent,fontSize:compact?36:54,fontWeight:900,opacity:1,rotation:0,visible:true,start:0,duration:12,animation:"none"},
-      {id:p+"-details",name:"التفاصيل — "+c.title,type:"text",x:80,y:y+(compact?132:195),width:920,height:Math.max(28,h-(compact?135:200)),text:c.details.join("  •  ")+(c.example?"  •  "+c.example:""),fill:"#334155",fontSize:fs,fontWeight:600,opacity:1,rotation:0,visible:true,start:0,duration:12,animation:"none"}
+      {id:p+"-details",name:"تفاصيل الشهادة — "+c.title,type:"text",x:80,y:y+(compact?132:195),width:920,height:Math.max(28,h-(compact?195:255)),text:c.details.join("\n"),fill:"#334155",fontSize:fs,fontWeight:600,opacity:1,rotation:0,visible:true,start:0,duration:12,animation:"none"},
+      ...(c.example ? [{id:p+"-example",name:"المثال العملي — "+c.title,type:"text" as const,x:80,y:y+h-(compact?58:65),width:920,height:compact?48:55,text:"مثال عملي: "+c.example,fill:dark,fontSize:compact?16:19,fontWeight:700,opacity:1,rotation:0,visible:true,start:0,duration:12,animation:"none" as const}] : [])
     );
   });
   layers.push({id:"poster-footer",name:"رابط الموقع",type:"text",x:40,y:1835,width:1000,height:50,text:"daleelakelbanky.vercel.app",fill:dark,fontSize:27,fontWeight:700,opacity:1,rotation:0,visible:true,start:0,duration:12,animation:"none"});
   return {version:1,width:1080,height:1920,fps:30,duration:12,background:"#f8fafc",layers};
+}
+
+function wrapLayerText(value: string, maxChars: number): string[] {
+  const output: string[] = [];
+  for (const paragraph of value.split("\n")) {
+    let line = "";
+    for (const word of paragraph.split(/\s+/).filter(Boolean)) {
+      if (word.length > maxChars) {
+        if (line) { output.push(line); line = ""; }
+        for (let i = 0; i < word.length; i += maxChars) output.push(word.slice(i, i + maxChars));
+        continue;
+      }
+      const next = line ? line + " " + word : word;
+      if (next.length > maxChars && line) { output.push(line); line = word; }
+      else line = next;
+    }
+    if (line) output.push(line);
+    if (!paragraph.trim()) output.push("");
+  }
+  return output.length ? output : [""];
 }
 
 const initialScene: ReelScene = {
@@ -253,7 +274,7 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
     const rawText = layer.text ?? "";
     const progress = getLayerProgress(layer);
     const displayText = layer.animation === "typewriter" ? rawText.slice(0, Math.ceil(rawText.length * progress)) : rawText;
-    return <text key={layer.id} x={layer.x + layer.width / 2} y={layer.y + layer.height / 2} textAnchor="middle" dominantBaseline="middle" fill={layer.fill} fontSize={layer.fontSize ?? 48} fontWeight={layer.fontWeight ?? 700} fontFamily="Cairo, Tajawal, Arial, sans-serif" direction="rtl" unicodeBidi="plaintext" opacity={common.opacity} transform={common.transform}>{displayText.split("\n").map((line, i) => <tspan key={i} x={layer.x + layer.width / 2} dy={i === 0 ? 0 : (layer.fontSize ?? 48) * 1.3}>{line}</tspan>)}</text>;
+    const fontSize = layer.fontSize ?? 48; const lines = wrapLayerText(displayText, Math.max(1, Math.floor(layer.width / (fontSize * 0.58)))); const lineHeight = fontSize * 1.25; const firstY = layer.y + (layer.height - lines.length * lineHeight) / 2 + fontSize * 0.85; return <text key={layer.id} x={layer.x + layer.width / 2} y={firstY} textAnchor="middle" fill={layer.fill} fontSize={fontSize} fontWeight={layer.fontWeight ?? 700} fontFamily="Cairo, Tajawal, Arial, sans-serif" direction="rtl" unicodeBidi="plaintext" opacity={common.opacity} transform={common.transform}>{lines.map((line, i) => <tspan key={i} x={layer.x + layer.width / 2} dy={i === 0 ? 0 : lineHeight}>{line}</tspan>)}</text>;
   };
 
   return <main dir="rtl" className="min-h-screen bg-slate-950 text-slate-100 p-3 md:p-6">

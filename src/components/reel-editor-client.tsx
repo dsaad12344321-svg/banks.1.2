@@ -198,8 +198,9 @@ export default function ReelEditorClient() {
       catch { alert("ملف المشروع غير صالح أو غير مدعوم."); }
     }; reader.readAsText(file);
   };
+  const getLayerProgress = (layer: ReelLayer) => Math.max(0, Math.min(1, (playhead - layer.start) / Math.max(0.15, Math.min(1.8, layer.duration * 0.35))));
   const animationStyle = (layer: ReelLayer) => {
-    const progress = Math.max(0, Math.min(1, (playhead - layer.start) / Math.max(0.15, Math.min(0.8, layer.duration * 0.2))));
+    const progress = getLayerProgress(layer);
     const motion = getReelAnimation(layer.animation, progress);
     const opacity = layer.animation === "fade" && !(playing || playhead > layer.start) ? 1 : motion.opacity;
     return { opacity: layer.opacity * opacity, transform: `translate(${motion.x}px, ${motion.y}px) scale(${motion.scale}) rotate(${layer.rotation + motion.rotate}deg)` };
@@ -209,7 +210,10 @@ export default function ReelEditorClient() {
     if (layer.type === "rect") return <rect key={layer.id} x={layer.x} y={layer.y} width={layer.width} height={layer.height} rx={layer.radius ?? 0} fill={layer.fill} opacity={common.opacity} transform={common.transform} />;
     if (layer.type === "circle") return <ellipse key={layer.id} cx={layer.x + layer.width / 2} cy={layer.y + layer.height / 2} rx={layer.width / 2} ry={layer.height / 2} fill={layer.fill} opacity={common.opacity} transform={common.transform} />;
     if (layer.type === "image") return layer.src ? <image key={layer.id} href={layer.src} x={layer.x} y={layer.y} width={layer.width} height={layer.height} preserveAspectRatio="xMidYMid meet" opacity={common.opacity} transform={common.transform} /> : null;
-    return <text key={layer.id} x={layer.x + layer.width / 2} y={layer.y + layer.height / 2} textAnchor="middle" dominantBaseline="middle" fill={layer.fill} fontSize={layer.fontSize ?? 48} fontWeight={layer.fontWeight ?? 700} fontFamily="Cairo, Tajawal, Arial, sans-serif" direction="rtl" unicodeBidi="plaintext" opacity={common.opacity} transform={common.transform}>{(layer.text ?? "").split("\n").map((line, i) => <tspan key={i} x={layer.x + layer.width / 2} dy={i === 0 ? 0 : (layer.fontSize ?? 48) * 1.3}>{line}</tspan>)}</text>;
+    const rawText = layer.text ?? "";
+    const progress = getLayerProgress(layer);
+    const displayText = layer.animation === "typewriter" ? rawText.slice(0, Math.ceil(rawText.length * progress)) : rawText;
+    return <text key={layer.id} x={layer.x + layer.width / 2} y={layer.y + layer.height / 2} textAnchor="middle" dominantBaseline="middle" fill={layer.fill} fontSize={layer.fontSize ?? 48} fontWeight={layer.fontWeight ?? 700} fontFamily="Cairo, Tajawal, Arial, sans-serif" direction="rtl" unicodeBidi="plaintext" opacity={common.opacity} transform={common.transform}>{displayText.split("\n").map((line, i) => <tspan key={i} x={layer.x + layer.width / 2} dy={i === 0 ? 0 : (layer.fontSize ?? 48) * 1.3}>{line}</tspan>)}</text>;
   };
 
   return <main dir="rtl" className="min-h-screen bg-slate-950 text-slate-100 p-3 md:p-6">
@@ -271,7 +275,30 @@ export default function ReelEditorClient() {
             <div className="grid grid-cols-2 gap-2">{([["X", "x"],["Y","y"],["العرض","width"],["الارتفاع","height"],["الدوران","rotation"]] as const).map(([label,key])=><Field key={key} label={label}><input type="number" value={selected[key]} onChange={e=>patchLayer({[key]:Number(e.target.value)} as Partial<ReelLayer>)} className="control"/></Field>)}</div>
             <Field label={`الشفافية ${Math.round(selected.opacity*100)}%`}><input type="range" min="0" max="1" step="0.01" value={selected.opacity} onChange={e=>patchLayer({opacity:Number(e.target.value)})} className="w-full"/></Field>
             <div className="border-t border-slate-700 pt-3"><h3 className="mb-2 font-semibold">الحركة والتوقيت</h3>
-              <Field label="نوع الحركة"><select value={selected.animation} onChange={e=>patchLayer({animation:e.target.value as ReelLayer["animation"]})} className="control"><option value="none">بدون حركة</option><option value="fade">ظهور تدريجي Fade</option><option value="rise">صعود Rise</option><option value="zoom">تكبير Zoom</option><option value="slide-left">دخول من اليسار</option><option value="slide-right">دخول من اليمين</option><option value="bounce">ارتداد Bounce</option><option value="rotate">دوران Rotate</option><option value="pop">ظهور منبثق Pop</option><option value="pulse">نبض Pulse</option><option value="flip">قلب Flip</option></select></Field>
+              <Field label="نوع الحركة"><select value={selected.animation} onChange={e=>patchLayer({animation:e.target.value as ReelLayer["animation"]})} className="control">
+                <optgroup label="حركات أساسية"><option value="none">بدون حركة</option><option value="fade">ظهور تدريجي Fade</option><option value="rise">صعود Rise</option><option value="zoom">تكبير Zoom</option><option value="slide-left">دخول من اليسار</option><option value="slide-right">دخول من اليمين</option><option value="bounce">ارتداد Bounce</option><option value="rotate">دوران Rotate</option><option value="pop">ظهور منبثق Pop</option><option value="pulse">نبض Pulse</option><option value="flip">قلب Flip</option></optgroup>
+                <optgroup label="مؤثرات مستوحاة من Remotion Templates"><option value="typewriter">كتابة حرفًا بحرف Typewriter</option><option value="glitch">تشويش رقمي Glitch</option><option value="shake">اهتزاز Camera Shake</option><option value="ken-burns">حركة سينمائية Ken Burns</option><option value="swing">تأرجح Swing</option><option value="elastic">مرونة Elastic</option><option value="flash">وميض Flash</option></optgroup>
+              </select></Field>
+              <div className="mt-3 rounded-lg border border-emerald-800/70 bg-emerald-950/30 p-3">
+                <div className="mb-2 text-xs font-bold text-emerald-200">مكتبة المؤثرات — اختر لتطبيقه على العنصر المحدد</div>
+                <div className="grid grid-cols-2 gap-2">
+                  {([
+                    ["typewriter","⌨️","كتابة تدريجية","النص يظهر حرفًا بعد حرف"],
+                    ["glitch","⚡","Glitch","تشويش رقمي وانزياح لوني"],
+                    ["ken-burns","🎥","Ken Burns","تكبير وتحريك سينمائي"],
+                    ["shake","📳","Camera Shake","اهتزاز سريع متناقص"],
+                    ["elastic","🪀","Elastic","دخول بمرونة وارتداد"],
+                    ["swing","↪️","Swing","تأرجح عند الظهور"],
+                    ["flash","✨","Flash","وميض عند بداية الحركة"],
+                    ["bounce","⬆️","Bounce","ارتداد نابض"]
+                  ] as const).map(([value,icon,label,description]) => (
+                    <button key={value} type="button" onClick={()=>patchLayer({animation:value})} className={`rounded-lg border p-2 text-right transition ${selected.animation===value?"border-emerald-400 bg-emerald-900/60":"border-slate-700 bg-slate-800 hover:border-slate-500"}`}>
+                      <span className="block text-sm font-bold">{icon} {label}</span><span className="mt-1 block text-[10px] leading-4 text-slate-400">{description}</span>
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-2 text-[10px] leading-4 text-slate-500">تم تكييف هذه المؤثرات مع محرر الطبقات وإحداثياته، مع دعم اتجاه النص العربي RTL.</p>
+              </div>
               <div className="grid grid-cols-2 gap-2"><Field label="بداية (ث)"><input type="number" min="0" step="0.1" value={selected.start} onChange={e=>patchLayer({start:Number(e.target.value)})} className="control"/></Field><Field label="المدة (ث)"><input type="number" min="0.1" step="0.1" value={selected.duration} onChange={e=>patchLayer({duration:Number(e.target.value)})} className="control"/></Field></div>
             </div>
           </div>}

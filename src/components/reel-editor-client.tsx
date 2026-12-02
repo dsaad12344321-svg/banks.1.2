@@ -31,6 +31,8 @@ export default function ReelEditorClient() {
   const [playhead, setPlayhead] = useState(0);
   const [zoom, setZoom] = useState(0.34);
   const [playing, setPlaying] = useState(false);
+  const tickPlayhead = React.useCallback((value: number) => setPlayhead(value), []);
+  const stopPlayback = React.useCallback(() => setPlaying(false), []);
   const [drag, setDrag] = useState<{ id: string; x: number; y: number; startX: number; startY: number } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const importRef = useRef<HTMLInputElement>(null);
@@ -142,7 +144,7 @@ export default function ReelEditorClient() {
             <input aria-label="موضع التشغيل" type="range" min="0" max={scene.duration} step="0.1" value={playhead} onChange={e=>setPlayhead(Number(e.target.value))} className="w-full accent-emerald-500"/>
             <div className="mt-2 flex flex-wrap items-center gap-3 text-xs"><button onClick={()=>setPlaying(p=>!p)} className="rounded bg-emerald-700 px-3 py-1.5">{playing?"إيقاف":"تشغيل المعاينة"}</button><label>مدة الريل <input type="number" min="1" max="120" value={scene.duration} onChange={e=>setScene(s=>({...s,duration:Math.max(1,Number(e.target.value)||1)}))} className="mr-1 w-16 rounded bg-slate-700 px-2 py-1"/></label><label>FPS <input type="number" min="1" max="60" value={scene.fps} onChange={e=>setScene(s=>({...s,fps:Math.max(1,Math.min(60,Number(e.target.value)||30))}))} className="mr-1 w-14 rounded bg-slate-700 px-2 py-1"/></label></div>
           </div>
-          {playing && <PlaybackTicker duration={scene.duration} onTick={setPlayhead} onDone={()=>setPlaying(false)}/>}
+          {playing && <PlaybackTicker duration={scene.duration} onTick={tickPlayhead} onDone={stopPlayback}/>}
         </section>
 
         <aside className="rounded-xl border border-slate-800 bg-slate-900 p-3">

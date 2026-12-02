@@ -17,7 +17,7 @@ export interface ReelLayer {
   visible: boolean;
   start: number;
   duration: number;
-  animation: "none" | "fade" | "rise" | "zoom";
+  animation: "none" | "fade" | "rise" | "zoom" | "slide-left" | "slide-right" | "bounce" | "rotate" | "pop" | "pulse" | "flip";
   src?: string;
   radius?: number;
 }

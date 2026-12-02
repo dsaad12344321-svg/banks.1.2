@@ -102,7 +102,7 @@ export default function ReelEditorClient() {
   const patchLayer = (patch: Partial<ReelLayer>) => setScene(s => ({ ...s, layers: s.layers.map(l => l.id === selectedId ? { ...l, ...patch } : l) }));
   const addLayer = (type: ReelLayerType) => {
     const id = uid();
-    const layer: ReelLayer = { id, name: type === "text" ? "نص جديد" : type === "image" ? "صورة جديدة" : "شكل جديد", type, x: 540, y: 900, width: type === "text" ? 700 : 420, height: type === "text" ? 100 : 260, text: type === "text" ? "اكتب النص هنا" : undefined, fill: type === "circle" ? "#10b981" : "#ffffff", fontSize: 48, fontWeight: 700, opacity: 1, rotation: 0, visible: true, start: 0, duration: scene.duration, animation: "fade", radius: 24 };
+    const layer: ReelLayer = { id, name: type === "text" ? "نص جديد" : type === "image" ? "صورة جديدة" : "شكل جديد", type, x: 540, y: 900, width: type === "text" ? 700 : 420, height: type === "text" ? 100 : 260, text: type === "text" ? "اكتب النص هنا" : undefined, fill: type === "circle" ? "#10b981" : "#ffffff", fontSize: 48, fontWeight: 700, opacity: 1, rotation: 0, visible: true, start: 0, duration: scene.duration, animation: "none", radius: 24 };
     setScene(s => ({ ...s, layers: [...s.layers, layer] })); setSelectedId(id);
     if (type === "image") fileRef.current?.click();
   };
@@ -177,7 +177,7 @@ export default function ReelEditorClient() {
   };
   const animationStyle = (layer: ReelLayer) => {
     const progress = Math.max(0, Math.min(1, (playhead - layer.start) / Math.max(0.15, Math.min(0.8, layer.duration * 0.2))));
-    const opacity = layer.animation === "fade" ? progress : 1;
+    const opacity = layer.animation === "fade" && (playing || playhead > layer.start) ? progress : 1;
     const translate = layer.animation === "rise" ? (1 - progress) * 90 : 0;
     const scale = layer.animation === "zoom" ? 0.72 + progress * 0.28 : 1;
     return { opacity: layer.opacity * opacity, transform: `translate(0 ${translate}px) scale(${scale}) rotate(${layer.rotation}deg)` };

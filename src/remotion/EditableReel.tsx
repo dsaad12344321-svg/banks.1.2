@@ -1,5 +1,5 @@
 import React from "react";
-import { interpolate, useCurrentFrame, useVideoConfig } from "remotion";
+import { Audio, interpolate, Sequence, useCurrentFrame, useVideoConfig } from "remotion";
 import type { ReelLayer, ReelScene } from "@/lib/reel-editor-types";
 import { getReelAnimation } from "@/lib/reel-animation";
 
@@ -57,5 +57,8 @@ export const EditableReel: React.FC<{ scene: ReelScene }> = ({ scene }) => {
         </text>;
       })}
     </svg>
+    {scene.audioClips?.map(clip => <Sequence key={clip.id} from={Math.max(0, Math.round(clip.start * fps))} durationInFrames={Math.max(1, Math.round(clip.duration * fps))}>
+      <Audio src={clip.src} volume={Math.max(0, Math.min(1, clip.volume))} />
+    </Sequence>)}
   );
 };

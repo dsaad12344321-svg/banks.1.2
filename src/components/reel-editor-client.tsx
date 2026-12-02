@@ -27,7 +27,45 @@ const download = (name: string, content: string, type: string) => {
 };
 
 export default function ReelEditorClient() {
-  const [scene, setScene] = useState<ReelScene>(initialScene);
+  const [scene, setSceneState] = useState<ReelScene>(initialScene);
+  const sceneRef = useRef<ReelScene>(initialScene);
+  const undoStackRef = useRef<ReelScene[]>([]);
+  const redoStackRef = useRef<ReelScene[]>([]);
+  const draggingRef = useRef(false);
+  const dragHistoryCapturedRef = useRef(false);
+  const setScene = (updater: ReelScene | ((previous: ReelScene) => ReelScene)) => {
+    const previous = sceneRef.current;
+    const next = typeof updater === "function" ? updater(previous) : updater;
+    if (next === previous) return;
+    if (draggingRef.current) {
+      if (!dragHistoryCapturedRef.current) {
+        undoStackRef.current.push(previous);
+        dragHistoryCapturedRef.current = true;
+      }
+    } else {
+      undoStackRef.current.push(previous);
+    }
+    if (undoStackRef.current.length > 100) undoStackRef.current.shift();
+    redoStackRef.current = [];
+    sceneRef.current = next;
+    setSceneState(next);
+  };
+  const applyHistoryScene = (next: ReelScene) => {
+    sceneRef.current = next;
+    setSceneState(next);
+  };
+  const undo = () => {
+    const previous = undoStackRef.current.pop();
+    if (!previous) return;
+    redoStackRef.current.push(sceneRef.current);
+    applyHistoryScene(previous);
+  };
+  const redo = () => {
+    const next = redoStackRef.current.pop();
+    if (!next) return;
+    undoStackRef.current.push(sceneRef.current);
+    applyHistoryScene(next);
+  };
   const [selectedId, setSelectedId] = useState("headline");
   const [playhead, setPlayhead] = useState(0);
   const [zoom, setZoom] = useState(0.34);
@@ -37,6 +75,20 @@ export default function ReelEditorClient() {
   const tickPlayhead = React.useCallback((value: number) => setPlayhead(value), []);
   const stopPlayback = React.useCallback(() => setPlaying(false), []);
   const [drag, setDrag] = useState<{ id: string; x: number; y: number; startX: number; startY: number } | null>(null);
+  React.useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName?.toLowerCase();
+      if (tag === "input" || tag === "textarea" || tag === "select" || target?.isContentEditable) return;
+      const key = event.key.toLowerCase();
+      if (key === "z" && event.shiftKey) { event.preventDefault(); redo(); }
+      else if (key === "z") { event.preventDefault(); undo(); }
+      else if (key === "y") { event.preventDefault(); redo(); }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
   const [guides, setGuides] = useState<{ x?: number; y?: number } | null>(null);
   const [savedConfig, setSavedConfig] = useState("");
   const saveDefaultLayout = () => setSavedConfig(JSON.stringify({ ...scene, savedAs: "reel-editor-default-layout", instructions: "أرسل هذا JSON إلى ChatGPT لتثبيت هذا التصميم كالوضع الافتراضي للمحرر." }, null, 2));
@@ -58,6 +110,15 @@ export default function ReelEditorClient() {
     const i = s.layers.findIndex(l => l.id === selectedId), j = i + direction;
     if (i < 0 || j < 0 || j >= s.layers.length) return s;
     const layers = [...s.layers]; [layers[i], layers[j]] = [layers[j], layers[i]];
+    return { ...s, layers };
+  });
+  const moveLayerToEdge = (edge: "front" | "back") => setScene(s => {
+    const index = s.layers.findIndex(l => l.id === selectedId);
+    if (index < 0) return s;
+    const layers = [...s.layers];
+    const [layer] = layers.splice(index, 1);
+    if (edge === "front") layers.push(layer);
+    else layers.unshift(layer);
     return { ...s, layers };
   });
   const onImage = (file?: File) => {
@@ -146,7 +207,7 @@ export default function ReelEditorClient() {
       <input ref={importRef} type="file" accept="application/json,.json" className="hidden" onChange={e => importProject(e.target.files?.[0])}/>
       <div className="grid gap-4 xl:grid-cols-[280px_minmax(360px,1fr)_320px]">
         <aside className="rounded-xl border border-slate-800 bg-slate-900 p-3">
-          <div className="mb-3 flex items-center justify-between"><h2 className="font-bold">الطبقات</h2><span className="text-xs text-slate-400">{scene.layers.length} عنصر</span></div>
+          <div className="mb-1 flex items-center justify-between"><h2 className="font-bold">الطبقات</h2><span className="text-xs text-slate-400">{scene.layers.length} عنصر</span></div><p className="mb-3 text-[11px] text-slate-500">العنصر الأعلى في القائمة يظهر فوق العناصر التي تحته.</p>
           <div className="mb-3 grid grid-cols-2 gap-2">
             {(["text","rect","circle","image"] as ReelLayerType[]).map(type => <button key={type} onClick={() => addLayer(type)} className="rounded-lg bg-slate-800 px-2 py-2 text-xs hover:bg-slate-700">{({text:"＋ نص",rect:"＋ مستطيل",circle:"＋ دائرة",image:"＋ صورة"} as Record<string,string>)[type]}</button>)}
           </div>
@@ -155,15 +216,15 @@ export default function ReelEditorClient() {
             <button title={layer.visible ? "إخفاء" : "إظهار"} onClick={() => setScene(s => ({...s,layers:s.layers.map(l=>l.id===layer.id?{...l,visible:!l.visible}:l)}))} className="px-1 text-xs">{layer.visible ? "◉" : "○"}</button>
             <button title="حذف" onClick={() => {setScene(s=>({...s,layers:s.layers.filter(l=>l.id!==layer.id)})); if(selectedId===layer.id)setSelectedId("");}} className="px-1 text-rose-400">×</button>
           </div>)}</div>
-          <div className="mt-3 flex gap-2"><button onClick={() => moveLayer(-1)} className="flex-1 rounded bg-slate-800 py-2 text-xs">للخلف</button><button onClick={() => moveLayer(1)} className="flex-1 rounded bg-slate-800 py-2 text-xs">للأمام</button></div>
+          <div className="mt-3 grid grid-cols-2 gap-2"><button onClick={() => moveLayer(-1)} className="rounded bg-slate-800 py-2 text-xs">طبقة للخلف</button><button onClick={() => moveLayer(1)} className="rounded bg-slate-800 py-2 text-xs">طبقة للأمام</button><button onClick={() => moveLayerToEdge("back")} className="rounded bg-slate-800 py-2 text-xs">إرسال إلى الخلف تمامًا</button><button onClick={() => moveLayerToEdge("front")} className="rounded bg-slate-800 py-2 text-xs">إحضار إلى الأمام تمامًا</button></div>
         </aside>
 
         <section className="min-w-0 rounded-xl border border-slate-800 bg-slate-900 p-3">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div className="font-bold">معاينة التصميم</div><div className="flex items-center gap-2 text-xs text-slate-400"><span>التكبير</span><input aria-label="التكبير" type="range" min="0.18" max="0.62" step="0.01" value={zoom} onChange={e=>setZoom(Number(e.target.value))}/><span>{Math.round(zoom*100)}%</span></div></div>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div><div className="font-bold">معاينة التصميم</div><div className="text-[11px] text-slate-500">تراجع: Ctrl + Z · إعادة: Ctrl + Shift + Z</div></div><div className="flex items-center gap-2 text-xs text-slate-400"><span>التكبير</span><input aria-label="التكبير" type="range" min="0.18" max="0.62" step="0.01" value={zoom} onChange={e=>setZoom(Number(e.target.value))}/><span>{Math.round(zoom*100)}%</span></div></div>
           <div className="flex min-h-[650px] items-center justify-center overflow-auto rounded-lg bg-[radial-gradient(#334155_1px,transparent_1px)] [background-size:18px_18px] p-4">
-            <svg id="reel-editor-artboard" viewBox={`0 0 ${scene.width} ${scene.height}`} width={scene.width*zoom} height={scene.height*zoom} style={{background:scene.background,flexShrink:0,touchAction:"none"}} onPointerMove={e=>{if(!drag)return;const r=e.currentTarget.getBoundingClientRect();const dx=(e.clientX-r.left-drag.startX)/zoom;const dy=(e.clientY-r.top-drag.startY)/zoom;const moving=scene.layers.find(l=>l.id===drag.id);if(!moving)return;const proposed={x:drag.x+dx,y:drag.y+dy};const snapped=snapLayerPosition(moving,proposed,scene.layers,scene.width,scene.height);setGuides(snapped.guides);setScene(s=>({...s,layers:s.layers.map(l=>l.id===drag.id?{...l,x:snapped.x,y:snapped.y}:l)}));}} onPointerUp={()=>{setDrag(null);setGuides(null);}} onPointerLeave={()=>{setDrag(null);setGuides(null);}}>
+            <svg id="reel-editor-artboard" viewBox={`0 0 ${scene.width} ${scene.height}`} width={scene.width*zoom} height={scene.height*zoom} style={{background:scene.background,flexShrink:0,touchAction:"none"}} onPointerMove={e=>{if(!drag)return;const r=e.currentTarget.getBoundingClientRect();const dx=(e.clientX-r.left-drag.startX)/zoom;const dy=(e.clientY-r.top-drag.startY)/zoom;const moving=scene.layers.find(l=>l.id===drag.id);if(!moving)return;const proposed={x:drag.x+dx,y:drag.y+dy};const snapped=snapLayerPosition(moving,proposed,scene.layers,scene.width,scene.height);setGuides(snapped.guides);setScene(s=>({...s,layers:s.layers.map(l=>l.id===drag.id?{...l,x:snapped.x,y:snapped.y}:l)}));}} onPointerUp={()=>{setDrag(null);setGuides(null);draggingRef.current=false;dragHistoryCapturedRef.current=false;}} onPointerLeave={()=>{setDrag(null);setGuides(null);draggingRef.current=false;dragHistoryCapturedRef.current=false;}}>
               <rect width={scene.width} height={scene.height} fill={scene.background}/>
-              {previewLayers.map(layer => <g key={layer.id} style={animationStyle(layer)} onPointerDown={e=>{e.stopPropagation();setSelectedId(layer.id);const r=e.currentTarget.ownerSVGElement!.getBoundingClientRect();setDrag({id:layer.id,x:layer.x,y:layer.y,startX:e.clientX-r.left,startY:e.clientY-r.top});}} className="cursor-move">{renderLayer(layer)}</g>)}
+              {previewLayers.map(layer => <g key={layer.id} style={animationStyle(layer)} onPointerDown={e=>{e.stopPropagation();setSelectedId(layer.id);draggingRef.current=true;dragHistoryCapturedRef.current=false;const r=e.currentTarget.ownerSVGElement!.getBoundingClientRect();setDrag({id:layer.id,x:layer.x,y:layer.y,startX:e.clientX-r.left,startY:e.clientY-r.top});}} className="cursor-move">{renderLayer(layer)}</g>)}
               {guides?.x !== undefined && <line data-editor-ui="true" x1={guides.x} y1="0" x2={guides.x} y2={scene.height} stroke="#38bdf8" strokeWidth="3" strokeDasharray="12 8" pointerEvents="none"/>}
               {guides?.y !== undefined && <line data-editor-ui="true" x1="0" y1={guides.y} x2={scene.width} y2={guides.y} stroke="#38bdf8" strokeWidth="3" strokeDasharray="12 8" pointerEvents="none"/>}
               {selected && <rect data-editor-ui="true" x={selected.x-8} y={selected.y-8} width={selected.width+16} height={selected.height+16} fill="none" stroke="#22c55e" strokeWidth="5" strokeDasharray="14 10" pointerEvents="none"/>}

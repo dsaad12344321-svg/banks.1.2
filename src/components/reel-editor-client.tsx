@@ -208,7 +208,7 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
   const stopPlayback = React.useCallback(() => setPlaying(false), []);
   const [drag, setDrag] = useState<{ id: string; x: number; y: number; startX: number; startY: number } | null>(null);
   const [timelineDrag,setTimelineDrag]=useState<{index:number;edge:"left"|"right";startX:number;duration:number;pixelsPerSecond:number}|null>(null);
-  const certificateSegments = useMemo(() => scene.layers.filter(layer => /^poster-card-\d+-bg$/.test(layer.id)).sort((a,b)=>a.start-b.start).map(layer => ({ id: layer.id, index: Number(layer.id.match(/^poster-card-(\d+)-/)?.[1]), title: layer.name.replace(/^خلفية شهادة /,""), start: layer.start, duration: layer.duration })), [scene.layers]);
+  const certificateSegments = useMemo(() => scene.layers.filter(l=>l.id==="empty-template-bg"||/^poster-card-\d+-bg$/.test(l.id)).sort((a,b)=>a.start-b.start).map(l=>({id:l.id,index:Number(l.id.match(/^poster-card-(\d+)-/)?.[1]??-1),title:l.id==="empty-template-bg"?"Empty Template — جميع الشهادات":l.name.replace(/^خلفية شهادة /,""),start:l.start,duration:l.duration,kind:l.id==="empty-template-bg"?"empty" as const:"certificate" as const})),[scene.layers]);
   const updateCertificateDuration = (index: number, duration: number) => setScene(s => {
     const groups = s.layers.filter(layer => /^poster-card-\d+-bg$/.test(layer.id)).sort((a,b)=>a.start-b.start);
     const target = groups[index]; if (!target) return s;
@@ -225,33 +225,23 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
     const total = Math.max(1,...layers.map(layer=>layer.start+layer.duration));
     return { ...s, duration: total, layers: layers.map(layer => layer.id.startsWith("poster-card-") ? layer : { ...layer, duration: total }) };
   });
-  const addEmptyTemplate = () => {
-    if (!posterData?.cards?.length) return;
-    setScene(s => {
-      const existing = s.layers.filter(layer => /^poster-card-\\d+-bg$/.test(layer.id));
-      const nextIndex = existing.reduce((max, layer) => Math.max(max, Number(layer.id.match(/^poster-card-(\\d+)-/)?.[1] ?? -1)), -1) + 1;
-      const start = s.duration;
-      const duration = 8;
-      const gap = 24;
-      const cardWidth = Math.min(920, (s.width - 110 - gap * (posterData.cards.length - 1)) / posterData.cards.length);
-      const totalWidth = cardWidth * posterData.cards.length + gap * (posterData.cards.length - 1);
-      const left = (s.width - totalWidth) / 2;
-      const top = Math.max(520, (s.height - 460) / 2);
-      const minimal: ReelLayer[] = [];
-      posterData.cards.forEach((card, i) => {
-        const id = nextIndex + i;
-        const x = left + i * (cardWidth + gap);
-        minimal.push(
-          { id: "poster-card-" + id + "-bg", name: "خلفية شهادة " + card.title, type: "rect", x, y: top, width: cardWidth, height: 460, fill: "#ffffff", opacity: 1, rotation: 0, visible: true, start, duration, animation: "none", radius: 24 },
-          ...(card.logo ? [{ id: "poster-card-" + id + "-logo", name: "شعار البنك — " + card.eyebrow, type: "image" as const, x: x + (cardWidth - 150) / 2, y: top + 35, width: 150, height: 150, src: card.logo, fill: "#ffffff", opacity: 1, rotation: 0, visible: true, start, duration, animation: "none" as const }] : []),
-          { id: "poster-card-" + id + "-title", name: "اسم الشهادة — " + card.title, type: "text", x: x + 20, y: top + 220, width: cardWidth - 40, height: 90, text: card.title, fill: "#0f172a", fontSize: 34, fontWeight: 800, opacity: 1, rotation: 0, visible: true, start, duration, animation: "none" },
-          { id: "poster-card-" + id + "-rate", name: "نسبة العائد — " + card.title, type: "text", x: x + 20, y: top + 330, width: cardWidth - 40, height: 80, text: card.rate, fill: "#059669", fontSize: 58, fontWeight: 900, opacity: 1, rotation: 0, visible: true, start, duration, animation: "none" }
-        );
-      });
-      const layers = s.layers.map(layer => layer.id.startsWith("poster-card-") ? layer : { ...layer, duration: start + duration });
-      return { ...s, duration: start + duration, layers: [...layers, ...minimal] };
-    });
-  };
+  const [templatePickerOpen,setTemplatePickerOpen]=useState(false);
+  const [savedDrafts,setSavedDrafts]=useState<Array<{name:string;scene:ReelScene}>>([]);
+  React.useEffect(()=>{try{const v=localStorage.getItem("daleelak-reel-template-drafts-v1");if(v)setSavedDrafts(JSON.parse(v));}catch{}},[]);
+  const addEmptyTemplate=()=>setTemplatePickerOpen(true);
+  const createEmptyTemplate=()=>{if(!posterData?.cards?.length)return;setScene(s=>{
+    const start=s.duration,duration=8,gap=16,n=posterData.cards.length,h=Math.max(100,Math.min(210,(s.height-420-gap*(n-1))/n)),w=s.width-140,left=70,top=Math.max(210,(s.height-(h*n+gap*(n-1)))/2);
+    const layers:ReelLayer[]=[{id:"empty-template-bg",name:"Empty Template — جميع الشهادات",type:"rect",x:0,y:0,width:s.width,height:s.height,fill:"#fff",opacity:0,rotation:0,visible:true,start,duration,animation:"none"}];
+    posterData.cards.forEach((c,i)=>{const y=top+i*(h+gap),p="empty-template-card-"+i,z=Math.min(90,h-20);layers.push(
+      {id:p+"-bg",name:"خلفية — "+c.title,type:"rect",x:left,y,width:w,height:h,fill:"#fff",opacity:1,rotation:0,visible:true,start,duration,animation:"none",radius:16},
+      ...(c.logo?[{id:p+"-logo",name:"شعار البنك — "+c.eyebrow,type:"image" as const,x:left+16,y:y+(h-z)/2,width:z,height:z,src:c.logo,fill:"#fff",opacity:1,rotation:0,visible:true,start,duration,animation:"none" as const}]:[]),
+      {id:p+"-title",name:"اسم الشهادة — "+c.title,type:"text",x:left+120,y:y+h*.1,width:w-140,height:h*.4,text:c.title,fill:"#0f172a",fontSize:Math.min(36,h*.22),fontWeight:800,opacity:1,rotation:0,visible:true,start,duration,animation:"none"},
+      {id:p+"-rate",name:"نسبة العائد — "+c.title,type:"text",x:left+120,y:y+h*.53,width:w-140,height:h*.35,text:c.rate,fill:"#059669",fontSize:Math.min(46,h*.28),fontWeight:900,opacity:1,rotation:0,visible:true,start,duration,animation:"none"});});
+    const shared=s.layers.map(l=>l.id.startsWith("poster-card-")?l:{...l,duration:start+duration});return {...s,duration:start+duration,layers:[...shared,...layers]};});setTemplatePickerOpen(false);};
+  const loadDraft=(d:{name:string;scene:ReelScene})=>{setScene(d.scene);setSelectedId(d.scene.layers[0]?.id??"");setPlayhead(0);setTemplatePickerOpen(false);};
+  const saveCurrentDraft=()=>{const name=prompt("اسم الـ Draft الجديد:");if(!name?.trim())return;const next=[...savedDrafts.filter(d=>d.name!==name.trim()),{name:name.trim(),scene}];try{localStorage.setItem("daleelak-reel-template-drafts-v1",JSON.stringify(next));setSavedDrafts(next);alert("تم حفظ الـ Draft.");}catch{alert("تعذر حفظ الـ Draft.");}};
+  const deleteTimelineSegment=(id:string)=>{const prefix=id==="empty-template-bg"?"empty-template-":id.replace(/-bg$/,"-");const remove=(v:string)=>id==="empty-template-bg"?(v===id||v.startsWith(prefix)):v.startsWith(prefix);setScene(s=>{const layers=s.layers.filter(l=>!remove(l.id)),duration=Math.max(1,...layers.map(l=>l.start+l.duration));return {...s,duration,layers:layers.map(l=>l.id.startsWith("poster-card-")||l.id.startsWith("empty-template-")?l:{...l,duration})};});setSelectedId(v=>remove(v)?"":v);};
+
   const moveCertificateSegment = (index: number, direction: -1 | 1) => setScene(s => {
     const groups=s.layers.filter(layer=>/^poster-card-\d+-bg$/.test(layer.id)).sort((a,b)=>a.start-b.start);
     if(!groups[index]||!groups[index+direction])return s;
@@ -403,10 +393,16 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
   };
 
   return <main dir="rtl" className="min-h-screen bg-slate-950 text-slate-100 p-3 md:p-6">
+    {templatePickerOpen && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4" onMouseDown={e=>{if(e.target===e.currentTarget)setTemplatePickerOpen(false);}}><div className="w-full max-w-xl rounded-2xl border border-slate-700 bg-slate-900 p-5" dir="rtl">
+      <div className="mb-4 flex justify-between"><h2 className="text-lg font-bold">اختيار قالب Empty Template</h2><button onClick={()=>setTemplatePickerOpen(false)}>إغلاق</button></div>
+      <button onClick={createEmptyTemplate} className="mb-4 w-full rounded-xl border border-emerald-500 bg-emerald-950/50 p-4 text-right"><strong className="block text-emerald-200">＋ Empty</strong><span className="mt-1 block text-xs text-slate-400">كل الشهادات في مقطع واحد، بالترتيب نفسه، أسماء وعوائد وشعارات فقط.</span></button>
+      <h3 className="mb-2 font-semibold">Drafts المحفوظة</h3>{savedDrafts.length?savedDrafts.map((d,i)=><button key={d.name+i} onClick={()=>loadDraft(d)} className="mb-2 block w-full rounded-lg bg-slate-800 p-3 text-right"><strong>{d.name}</strong><span className="block text-xs text-slate-400">{d.scene.layers.length} عنصر · {d.scene.duration} ثانية</span></button>):<p className="rounded-lg bg-slate-800/60 p-3 text-sm text-slate-500">لا توجد Drafts بعد. أنشئ Empty، نسّقه، ثم اضغط «حفظ كـ Draft».</p>}
+    </div></div>
     <div className="mx-auto max-w-[1600px]">
       <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div><h1 className="text-2xl font-extrabold">محرر الريلز — دليلك البنكي</h1><p className="mt-1 text-sm text-slate-400">حرّر كل عنصر على حدة، وشاهد النتيجة قبل التصدير.</p></div>
         <div className="flex flex-wrap gap-2">
+          <button className="rounded-lg border border-emerald-500/60 px-3 py-2 text-sm text-emerald-200" onClick={saveCurrentDraft}>حفظ كـ Draft</button>
           <button className="rounded-lg border border-amber-500/60 px-3 py-2 text-sm text-amber-200 hover:bg-amber-950/50" onClick={saveDefaultLayout}>حفظ الإعدادات الحالية كقالب افتراضي</button>
           <button className="rounded-lg border border-slate-700 px-3 py-2 text-sm hover:bg-slate-800" onClick={exportProject}>حفظ المشروع JSON</button>
           <button className="rounded-lg border border-slate-700 px-3 py-2 text-sm hover:bg-slate-800" onClick={() => importRef.current?.click()}>فتح مشروع</button>
@@ -450,7 +446,7 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
           {certificateSegments.length > 1 && <div className="mt-3 rounded-lg border border-slate-700 bg-slate-950/70 p-3">
             <div className="mb-2 flex items-center justify-between gap-2"><strong className="text-sm">ترتيب الشهادات ومددها</strong><span className="text-xs text-slate-400">مدة الريل: {scene.duration.toFixed(1)} ث</span></div>
             <div className="flex min-h-14 w-full overflow-hidden rounded-lg bg-slate-800" onPointerMove={event=>{if(!timelineDrag)return;const delta=(event.clientX-timelineDrag.startX)/timelineDrag.pixelsPerSecond;if(timelineDrag.edge==="right")updateCertificateDuration(timelineDrag.index,timelineDrag.duration+delta);else if(timelineDrag.index>0)updateCertificateDuration(timelineDrag.index-1,timelineDrag.duration-delta);}} onPointerUp={()=>setTimelineDrag(null)} onPointerCancel={()=>setTimelineDrag(null)}>
-              {certificateSegments.map((segment,index)=><div key={segment.id} className="relative flex min-w-0 items-center justify-center border-l border-white/20 bg-emerald-800 px-2 text-center" style={{flexGrow:segment.duration,flexBasis:0}}>
+              {certificateSegments.map((segment,index)=><div key={segment.id} onContextMenu={e=>{e.preventDefault();if(confirm("حذف هذا العنصر من الـ Timeline؟"))deleteTimelineSegment(segment.id);}} title="Right click لحذف المقطع" className={`relative flex min-w-0 items-center justify-center border-l border-white/20 px-2 text-center ${segment.kind==="empty"?"bg-violet-800":"bg-emerald-800"}`} style={{flexGrow:segment.duration,flexBasis:0}}>
                 <span className="pointer-events-none truncate text-xs font-bold">{index+1}. {segment.title}</span><span className="pointer-events-none absolute bottom-1 text-[10px] text-emerald-100">{segment.duration.toFixed(1)} ث</span><button aria-label="تغيير بداية الشهادة" className="absolute inset-y-0 left-0 z-10 w-3 cursor-ew-resize bg-emerald-300/50 hover:bg-emerald-200" onPointerDown={event=>{event.currentTarget.setPointerCapture(event.pointerId);setTimelineDrag({index,edge:"left",startX:event.clientX,duration:certificateSegments[index-1]?.duration??segment.duration,pixelsPerSecond:Math.max(8,event.currentTarget.parentElement?.parentElement?.getBoundingClientRect().width??600)/Math.max(1,scene.duration)});}}/><button aria-label="تغيير نهاية الشهادة" className="absolute inset-y-0 right-0 z-10 w-3 cursor-ew-resize bg-emerald-300/50 hover:bg-emerald-200" onPointerDown={event=>{event.currentTarget.setPointerCapture(event.pointerId);setTimelineDrag({index,edge:"right",startX:event.clientX,duration:segment.duration,pixelsPerSecond:Math.max(8,event.currentTarget.parentElement?.parentElement?.getBoundingClientRect().width??600)/Math.max(1,scene.duration)});}}/>
               </div>)}
             </div>
@@ -458,7 +454,7 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
               <button type="button" onClick={addEmptyTemplate} className="rounded-md bg-emerald-600 px-3 py-2 text-sm font-bold text-white hover:bg-emerald-500">＋ Empty template — أسماء الشهادات والعائد والشعارات فقط</button>
           </div>
           <div className="mt-2 space-y-2">
-              {certificateSegments.map((segment,index)=><div key={segment.id} className="flex flex-wrap items-center gap-2 rounded bg-slate-800/80 px-2 py-2 text-xs">
+              {certificateSegments.map((segment,index)=><div key={segment.id} onContextMenu={e=>{e.preventDefault();if(confirm("حذف هذا العنصر من الـ Timeline؟"))deleteTimelineSegment(segment.id);}} title="Right click لحذف المقطع" className="flex flex-wrap items-center gap-2 rounded bg-slate-800/80 px-2 py-2 text-xs">
                 <button disabled={index===0} onClick={()=>moveCertificateSegment(index,-1)} className="rounded bg-slate-700 px-2 py-1 disabled:opacity-30">↑</button>
                 <button disabled={index===certificateSegments.length-1} onClick={()=>moveCertificateSegment(index,1)} className="rounded bg-slate-700 px-2 py-1 disabled:opacity-30">↓</button>
                 <span className="min-w-0 flex-1 truncate">{segment.title}</span>

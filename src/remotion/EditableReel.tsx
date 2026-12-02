@@ -1,6 +1,7 @@
 import React from "react";
 import { interpolate, useCurrentFrame, useVideoConfig } from "remotion";
 import type { ReelLayer, ReelScene } from "@/lib/reel-editor-types";
+import { getReelAnimation } from "@/lib/reel-animation";
 
 export const EditableReel: React.FC<{ scene: ReelScene }> = ({ scene }) => {
   const frame = useCurrentFrame();
@@ -14,11 +15,13 @@ export const EditableReel: React.FC<{ scene: ReelScene }> = ({ scene }) => {
         const endFrame = (layer.start + layer.duration) * fps;
         if (frame < startFrame || frame > endFrame) return null;
         const localFrame = frame - startFrame;
-        const fadeProgress = interpolate(localFrame, [0, Math.max(1, Math.min(fps * 0.8, layer.duration * fps * 0.2))], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-        const opacity = layer.opacity * (layer.animation === "fade" ? fadeProgress : 1);
-        const translateY = layer.animation === "rise" ? (1 - fadeProgress) * 90 : 0;
-        const scale = layer.animation === "zoom" ? 0.72 + fadeProgress * 0.28 : 1;
-        const transform = `translate(0 ${translateY}) translate(${layer.x + layer.width / 2} ${layer.y + layer.height / 2}) scale(${scale}) rotate(${layer.rotation}) translate(-${layer.x + layer.width / 2} -${layer.y + layer.height / 2})`;
+        const animationDuration = Math.max(1, Math.min(fps * 0.8, layer.duration * fps * 0.2));
+        const animationProgress = interpolate(localFrame, [0, animationDuration], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+        const motion = getReelAnimation(layer.animation, animationProgress);
+        const opacity = layer.opacity * motion.opacity;
+        const cx = layer.x + layer.width / 2;
+        const cy = layer.y + layer.height / 2;
+        const transform = `translate(${motion.x} ${motion.y}) translate(${cx} ${cy}) rotate(${layer.rotation + motion.rotate}) scale(${motion.scale}) translate(-${cx} -${cy})`;
         const common = { opacity, transform };
         if (layer.type === "rect") return <rect key={layer.id} x={layer.x} y={layer.y} width={layer.width} height={layer.height} rx={layer.radius ?? 0} fill={layer.fill} {...common} />;
         if (layer.type === "circle") return <ellipse key={layer.id} cx={layer.x + layer.width / 2} cy={layer.y + layer.height / 2} rx={layer.width / 2} ry={layer.height / 2} fill={layer.fill} {...common} />;

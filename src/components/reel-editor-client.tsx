@@ -208,10 +208,59 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
   const [playhead, setPlayhead] = useState(0);
   const [zoom, setZoom] = useState(0.34);
   const [playing, setPlaying] = useState(false);
+  const playheadRef = useRef(0);
+  playheadRef.current = playhead;
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const audioSourcesRef = useRef<AudioBufferSourceNode[]>([]);
+  const audioGainNodesRef = useRef<GainNode[]>([]);
   const [rendering, setRendering] = useState(false);
   const [renderProgress, setRenderProgress] = useState(0);
   const tickPlayhead = React.useCallback((value: number) => setPlayhead(value), []);
-  const stopPlayback = React.useCallback(() => setPlaying(false), []);
+  const stopAudioPreview = React.useCallback(() => {
+    audioSourcesRef.current.forEach(source => { try { source.stop(); } catch {} });
+    audioSourcesRef.current = [];
+    audioGainNodesRef.current.forEach(gain => { try { gain.disconnect(); } catch {} });
+    audioGainNodesRef.current = [];
+    const context = audioContextRef.current;
+    audioContextRef.current = null;
+    if (context && context.state !== "closed") void context.close();
+  }, []);
+  const stopPlayback = React.useCallback(() => { stopAudioPreview(); setPlaying(false); }, [stopAudioPreview]);
+  const startAudioPreview = async (clips: ReelAudioClip[], duration: number) => {
+    stopAudioPreview();
+    const AudioContextConstructor = window.AudioContext;
+    if (!AudioContextConstructor) return;
+    const context = new AudioContextConstructor();
+    audioContextRef.current = context;
+    try { await context.resume(); } catch (error) { console.warn("تعذر تفعيل الصوت:", error); }
+    const initialPlayhead = playheadRef.current;
+    const startedAt = performance.now();
+    await Promise.all(clips.map(async clip => {
+      try {
+        const response = await fetch(clip.src, { mode: "cors" });
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        const buffer = await context.decodeAudioData(await response.arrayBuffer());
+        if (audioContextRef.current !== context || context.state === "closed") return;
+        const elapsedWhileLoading = (performance.now() - startedAt) / 1000;
+        const current = Math.min(duration, initialPlayhead + elapsedWhileLoading);
+        const clipEnd = Math.min(duration, clip.start + clip.duration);
+        if (current >= clipEnd) return;
+        const offset = Math.max(0, current - clip.start);
+        const delay = Math.max(0, clip.start - current);
+        const remaining = Math.min(clipEnd - Math.max(current, clip.start), buffer.duration - offset);
+        if (remaining <= 0) return;
+        const source = context.createBufferSource();
+        const gain = context.createGain();
+        source.buffer = buffer;
+        gain.gain.value = Math.max(0, Math.min(1, clip.volume));
+        source.connect(gain); gain.connect(context.destination);
+        audioSourcesRef.current.push(source); audioGainNodesRef.current.push(gain);
+        source.start(context.currentTime + delay, offset, remaining);
+      } catch (error) {
+        console.warn("تعذر تحميل مقطع صوتي للمعاينة:", clip.name, error);
+      }
+    }));
+  };
   const [drag, setDrag] = useState<{ id: string; x: number; y: number; startX: number; startY: number } | null>(null);
   const [timelineDrag,setTimelineDrag]=useState<{index:number;edge:"left"|"right";startX:number;duration:number;pixelsPerSecond:number}|null>(null);
   const [audioTimelineDrag,setAudioTimelineDrag]=useState<{id:string;startX:number;originalStart:number;pixelsPerSecond:number}|null>(null);
@@ -436,6 +485,9 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
         composition: { id: "DaleelakEditableReel", component: EditableReel, durationInFrames: Math.ceil(scene.duration * scene.fps), fps: scene.fps, width: scene.width, height: scene.height },
         inputProps: { scene },
         videoBitrate: "high",
+        muted: false,
+        audioCodec: "aac",
+        audioBitrate: "high",
         onProgress: ({ progress }) => setRenderProgress(Math.round(progress * 100)),
       });
       const blob = await result.getBlob();
@@ -520,7 +572,7 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
           <div className="mt-3 rounded-lg bg-slate-800 p-3">
             <div className="mb-2 flex items-center justify-between"><span className="text-sm font-bold">الخط الزمني</span><span className="text-xs text-slate-400">{playhead.toFixed(1)} / {scene.duration}s</span></div>
             <input aria-label="موضع التشغيل" type="range" min="0" max={scene.duration} step="0.1" value={playhead} onChange={e=>setPlayhead(Number(e.target.value))} className="w-full accent-emerald-500"/>
-            <div className="mt-2 flex flex-wrap items-center gap-3 text-xs"><button onClick={()=>{if(!playing&&playhead>=scene.duration)setPlayhead(0);setPlaying(p=>!p);}} className="rounded bg-emerald-700 px-3 py-1.5">{playing?"إيقاف":"تشغيل المعاينة"}</button><label>مدة الريل <input type="number" min="1" max="120" value={scene.duration} onChange={e=>setScene(s=>({...s,duration:Math.max(1,Number(e.target.value)||1)}))} className="mr-1 w-16 rounded bg-slate-700 px-2 py-1"/></label><label>FPS <input type="number" min="1" max="60" value={scene.fps} onChange={e=>setScene(s=>({...s,fps:Math.max(1,Math.min(60,Number(e.target.value)||30))}))} className="mr-1 w-14 rounded bg-slate-700 px-2 py-1"/></label></div>
+            <div className="mt-2 flex flex-wrap items-center gap-3 text-xs"><button onClick={()=>{if(playing){stopPlayback();return;}if(playhead>=scene.duration)setPlayhead(0);void startAudioPreview(scene.audioClips??[],scene.duration);setPlaying(true);}} className="rounded bg-emerald-700 px-3 py-1.5">{playing?"إيقاف":"تشغيل المعاينة"}</button><label>مدة الريل <input type="number" min="1" max="120" value={scene.duration} onChange={e=>setScene(s=>({...s,duration:Math.max(1,Number(e.target.value)||1)}))} className="mr-1 w-16 rounded bg-slate-700 px-2 py-1"/></label><label>FPS <input type="number" min="1" max="60" value={scene.fps} onChange={e=>setScene(s=>({...s,fps:Math.max(1,Math.min(60,Number(e.target.value)||30))}))} className="mr-1 w-14 rounded bg-slate-700 px-2 py-1"/></label></div>
           </div>
           {certificateSegments.length > 1 && <div className="mt-3 rounded-lg border border-slate-700 bg-slate-950/70 p-3">
             <div className="mb-2 flex items-center justify-between gap-2"><strong className="text-sm">ترتيب الشهادات ومددها</strong><span className="text-xs text-slate-400">مدة الريل: {scene.duration.toFixed(1)} ث</span></div>
@@ -577,7 +629,7 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
               </div>)}
             </div>
           </div>
-          {playing && <PlaybackTicker duration={scene.duration} initialTime={playhead} onTick={tickPlayhead} onDone={stopPlayback}/>}<AudioPreviewPlayer playing={playing} playhead={playhead} clips={scene.audioClips??[]} /> 
+          {playing && <PlaybackTicker duration={scene.duration} initialTime={playhead} onTick={tickPlayhead} onDone={stopPlayback}/>} 
         </section>
 
         <aside className="rounded-xl border border-slate-800 bg-slate-900 p-3">
@@ -677,39 +729,21 @@ function snapLayerPosition(layer: ReelLayer, proposed: {x:number;y:number}, laye
 
 function Field({label,children}:{label:string;children:React.ReactNode}) { return <label className="block space-y-1"><span className="text-xs text-slate-300">{label}</span>{children}</label>; }
 function PlaybackTicker({duration,initialTime,onTick,onDone}:{duration:number;initialTime:number;onTick:(n:number)=>void;onDone:()=>void}) {
-  const start=useRef<number|null>(null);
-  React.useEffect(()=>{let frame=0;const tick=(now:number)=>{if(start.current===null)start.current=now;const t=Math.min(duration,initialTime+(now-start.current)/1000);onTick(t);if(t>=duration-0.04){onTick(duration);onDone();return;}frame=requestAnimationFrame(tick);};frame=requestAnimationFrame(tick);return()=>cancelAnimationFrame(frame);},[duration,initialTime,onTick,onDone]);
-  return null;
-}
-
-
-function AudioPreviewPlayer({playing,playhead,clips}:{playing:boolean;playhead:number;clips:ReelAudioClip[]}) {
-  const playheadRef=useRef(playhead);
-  playheadRef.current=playhead;
-  React.useEffect(()=>{
-    if(!playing)return;
-    const timers:number[]=[];
-    const players:HTMLAudioElement[]=[];
-    const current=playheadRef.current;
-    clips.forEach(clip=>{
-      const elapsed=Math.max(0,current-clip.start);
-      const total=clip.track==="music"?Math.max(0,clip.duration):clip.duration;
-      if(elapsed>=total)return;
-      const audio=new window.Audio(clip.src);
-      audio.preload="auto";
-      audio.volume=Math.max(0,Math.min(1,clip.volume));
-      players.push(audio);
-      const start=()=>{
-        audio.currentTime=elapsed;
-        void audio.play().catch(error=>console.warn("تعذر تشغيل صوت المعاينة:",error));
-        const remaining=Math.max(0.05,total-elapsed);
-        const timer=window.setTimeout(()=>audio.pause(),remaining*1000);
-        timers.push(timer);
-      };
-      const delay=Math.max(0,(clip.start-current)*1000);
-      if(delay===0)start();else timers.push(window.setTimeout(start,delay));
-    });
-    return ()=>{timers.forEach(timer=>window.clearTimeout(timer));players.forEach(audio=>{audio.pause();audio.currentTime=0;});};
-  },[playing,clips]);
+  const startTime = useRef<number | null>(null);
+  const initialTimeRef = useRef(initialTime);
+  React.useEffect(() => {
+    let frame = 0;
+    startTime.current = null;
+    const tick = (now:number) => {
+      if (startTime.current === null) startTime.current = now;
+      const elapsed = (now - startTime.current) / 1000;
+      const current = Math.min(duration, initialTimeRef.current + elapsed);
+      onTick(current);
+      if (current >= duration) { onTick(duration); onDone(); return; }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [duration, onTick, onDone]);
   return null;
 }

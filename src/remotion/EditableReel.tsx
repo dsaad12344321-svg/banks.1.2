@@ -28,6 +28,7 @@ export const EditableReel: React.FC<{ scene: ReelScene }> = ({ scene }) => {
   const { fps } = useVideoConfig();
 
   return (
+    <>
     <svg width={scene.width} height={scene.height} viewBox={`0 0 ${scene.width} ${scene.height}`} xmlns="http://www.w3.org/2000/svg">
       <rect width={scene.width} height={scene.height} fill={scene.background} />
       {scene.layers.filter(layer => layer.visible).map(layer => {
@@ -60,5 +61,6 @@ export const EditableReel: React.FC<{ scene: ReelScene }> = ({ scene }) => {
     {scene.audioClips?.map(clip => <Sequence key={clip.id} from={Math.max(0, Math.round(clip.start * fps))} durationInFrames={Math.max(1, Math.round(clip.duration * fps))}>
       <Audio src={clip.src} volume={Math.max(0, Math.min(1, clip.volume))} />
     </Sequence>)}
+    </>
   );
 };

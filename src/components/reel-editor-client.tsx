@@ -520,7 +520,7 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
           <div className="mt-3 rounded-lg bg-slate-800 p-3">
             <div className="mb-2 flex items-center justify-between"><span className="text-sm font-bold">الخط الزمني</span><span className="text-xs text-slate-400">{playhead.toFixed(1)} / {scene.duration}s</span></div>
             <input aria-label="موضع التشغيل" type="range" min="0" max={scene.duration} step="0.1" value={playhead} onChange={e=>setPlayhead(Number(e.target.value))} className="w-full accent-emerald-500"/>
-            <div className="mt-2 flex flex-wrap items-center gap-3 text-xs"><button onClick={()=>setPlaying(p=>!p)} className="rounded bg-emerald-700 px-3 py-1.5">{playing?"إيقاف":"تشغيل المعاينة"}</button><label>مدة الريل <input type="number" min="1" max="120" value={scene.duration} onChange={e=>setScene(s=>({...s,duration:Math.max(1,Number(e.target.value)||1)}))} className="mr-1 w-16 rounded bg-slate-700 px-2 py-1"/></label><label>FPS <input type="number" min="1" max="60" value={scene.fps} onChange={e=>setScene(s=>({...s,fps:Math.max(1,Math.min(60,Number(e.target.value)||30))}))} className="mr-1 w-14 rounded bg-slate-700 px-2 py-1"/></label></div>
+            <div className="mt-2 flex flex-wrap items-center gap-3 text-xs"><button onClick={()=>{if(!playing&&playhead>=scene.duration)setPlayhead(0);setPlaying(p=>!p);}} className="rounded bg-emerald-700 px-3 py-1.5">{playing?"إيقاف":"تشغيل المعاينة"}</button><label>مدة الريل <input type="number" min="1" max="120" value={scene.duration} onChange={e=>setScene(s=>({...s,duration:Math.max(1,Number(e.target.value)||1)}))} className="mr-1 w-16 rounded bg-slate-700 px-2 py-1"/></label><label>FPS <input type="number" min="1" max="60" value={scene.fps} onChange={e=>setScene(s=>({...s,fps:Math.max(1,Math.min(60,Number(e.target.value)||30))}))} className="mr-1 w-14 rounded bg-slate-700 px-2 py-1"/></label></div>
           </div>
           {certificateSegments.length > 1 && <div className="mt-3 rounded-lg border border-slate-700 bg-slate-950/70 p-3">
             <div className="mb-2 flex items-center justify-between gap-2"><strong className="text-sm">ترتيب الشهادات ومددها</strong><span className="text-xs text-slate-400">مدة الريل: {scene.duration.toFixed(1)} ث</span></div>
@@ -577,7 +577,7 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
               </div>)}
             </div>
           </div>
-          {playing && <PlaybackTicker duration={scene.duration} onTick={tickPlayhead} onDone={stopPlayback}/>}<AudioPreviewPlayer playing={playing} playhead={playhead} clips={scene.audioClips??[]} /> 
+          {playing && <PlaybackTicker duration={scene.duration} initialTime={playhead} onTick={tickPlayhead} onDone={stopPlayback}/>}<AudioPreviewPlayer playing={playing} playhead={playhead} clips={scene.audioClips??[]} /> 
         </section>
 
         <aside className="rounded-xl border border-slate-800 bg-slate-900 p-3">
@@ -676,9 +676,9 @@ function snapLayerPosition(layer: ReelLayer, proposed: {x:number;y:number}, laye
 }
 
 function Field({label,children}:{label:string;children:React.ReactNode}) { return <label className="block space-y-1"><span className="text-xs text-slate-300">{label}</span>{children}</label>; }
-function PlaybackTicker({duration,onTick,onDone}:{duration:number;onTick:(n:number)=>void;onDone:()=>void}) {
+function PlaybackTicker({duration,initialTime,onTick,onDone}:{duration:number;initialTime:number;onTick:(n:number)=>void;onDone:()=>void}) {
   const start=useRef<number|null>(null);
-  React.useEffect(()=>{let frame=0;const tick=(now:number)=>{if(start.current===null)start.current=now;const t=((now-start.current)/1000)% (duration+0.001);onTick(t);if(t>=duration-0.04){onTick(duration);onDone();return;}frame=requestAnimationFrame(tick);};frame=requestAnimationFrame(tick);return()=>cancelAnimationFrame(frame);},[duration,onTick,onDone]);
+  React.useEffect(()=>{let frame=0;const tick=(now:number)=>{if(start.current===null)start.current=now;const t=Math.min(duration,initialTime+(now-start.current)/1000);onTick(t);if(t>=duration-0.04){onTick(duration);onDone();return;}frame=requestAnimationFrame(tick);};frame=requestAnimationFrame(tick);return()=>cancelAnimationFrame(frame);},[duration,initialTime,onTick,onDone]);
   return null;
 }
 

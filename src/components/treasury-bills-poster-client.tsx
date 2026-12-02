@@ -8,6 +8,7 @@ import { getPosterLayout } from "@/lib/poster-layout";
 import { toPng } from "html-to-image";
 import { toast } from "sonner";
 import PosterVideoStudio from "@/components/poster-video-studio";
+import PosterReelEditor from "@/components/poster-reel-editor";
 
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -877,6 +878,7 @@ export default function TreasuryBillsPosterClient() {
           ],
         }))}
       />
+      <PosterReelEditor />
     </div>
   );
 }

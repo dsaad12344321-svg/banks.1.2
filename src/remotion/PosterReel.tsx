@@ -211,7 +211,7 @@ export const PosterReel: React.FC<PosterReelProps> = ({
           <g opacity={outroOpacity}>
             <rect width={width} height={height} fill="url(#wide-header)" />
             <image href="/logo.png" x={width * 0.43} y={height * 0.12} width={height * 0.30} height={height * 0.30} preserveAspectRatio="xMidYMid meet" />
-            <SvgText x={width * 0.5} y={height * 0.62} size={F("footerTitle") * 2.0} fill="#ffffff" weight={900}>دليلك البنكي</SvgText>
+            <SvgText x={width * 0.5} y={height * 0.62} size={F("footerTitle")} fill="#ffffff" weight={900}>دليلك البنكي</SvgText>
             <SvgText x={width * 0.5} y={height * 0.75} size={F("bankName")} fill="#ffffff">معلوماتك البنكية في مكان واحد</SvgText>
             <SvgText x={width * 0.5} y={height * 0.88} size={F("footerText")} fill="#d1fae5">daleelakelbanky.vercel.app</SvgText>
           </g>
@@ -312,7 +312,7 @@ export const PosterReel: React.FC<PosterReelProps> = ({
             <rect x={X(0.00000)} y={Y(0.00000)} width={X(100.00000)} height={Y(100.00000)} fill="url(#reel-header)" />
             <circle cx={X(50.00000)} cy={Y(31.25000)} r={R(9.37500)} fill="#ffffff" />
             <image href="/logo.png" x={X(39.81481)} y={Y(25.52083)} width={X(20.37037)} height={Y(11.45833)} preserveAspectRatio="xMidYMid meet" />
-            <SvgText x={X(50.00000)} y={Y(48.43750)} size={F("footerTitle") * 2.0} fill="#ffffff" weight={900}>دليلك البنكي</SvgText>
+            <SvgText x={X(50.00000)} y={Y(48.43750)} size={F("footerTitle")} fill="#ffffff" weight={900}>دليلك البنكي</SvgText>
             <SvgText x={X(50.00000)} y={Y(53.64583)} size={F("subtitle")} fill="#ffffff">معلوماتك البنكية في مكان واحد</SvgText>
             <SvgText x={X(50.00000)} y={Y(61.97917)} size={F("footerText")} fill="#ffffff">تابعنا لمعرفة أحدث العوائد</SvgText>
             <SvgText x={X(50.00000)} y={Y(67.70833)} size={F("footerText") * 0.9} fill="#d1fae5">daleelakelbanky.vercel.app</SvgText>

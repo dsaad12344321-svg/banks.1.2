@@ -225,6 +225,33 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
     const total = Math.max(1,...layers.map(layer=>layer.start+layer.duration));
     return { ...s, duration: total, layers: layers.map(layer => layer.id.startsWith("poster-card-") ? layer : { ...layer, duration: total }) };
   });
+  const addEmptyTemplate = () => {
+    if (!posterData?.cards?.length) return;
+    setScene(s => {
+      const existing = s.layers.filter(layer => /^poster-card-\\d+-bg$/.test(layer.id));
+      const nextIndex = existing.reduce((max, layer) => Math.max(max, Number(layer.id.match(/^poster-card-(\\d+)-/)?.[1] ?? -1)), -1) + 1;
+      const start = s.duration;
+      const duration = 8;
+      const gap = 24;
+      const cardWidth = Math.min(920, (s.width - 110 - gap * (posterData.cards.length - 1)) / posterData.cards.length);
+      const totalWidth = cardWidth * posterData.cards.length + gap * (posterData.cards.length - 1);
+      const left = (s.width - totalWidth) / 2;
+      const top = Math.max(520, (s.height - 460) / 2);
+      const minimal: ReelLayer[] = [];
+      posterData.cards.forEach((card, i) => {
+        const id = nextIndex + i;
+        const x = left + i * (cardWidth + gap);
+        minimal.push(
+          { id: "poster-card-" + id + "-bg", name: "خلفية شهادة " + card.title, type: "rect", x, y: top, width: cardWidth, height: 460, fill: "#ffffff", opacity: 1, rotation: 0, visible: true, start, duration, animation: "none", radius: 24 },
+          ...(card.logo ? [{ id: "poster-card-" + id + "-logo", name: "شعار البنك — " + card.eyebrow, type: "image" as const, x: x + (cardWidth - 150) / 2, y: top + 35, width: 150, height: 150, src: card.logo, fill: "#ffffff", opacity: 1, rotation: 0, visible: true, start, duration, animation: "none" as const }] : []),
+          { id: "poster-card-" + id + "-title", name: "اسم الشهادة — " + card.title, type: "text", x: x + 20, y: top + 220, width: cardWidth - 40, height: 90, text: card.title, fill: "#0f172a", fontSize: 34, fontWeight: 800, opacity: 1, rotation: 0, visible: true, start, duration, animation: "none" },
+          { id: "poster-card-" + id + "-rate", name: "نسبة العائد — " + card.title, type: "text", x: x + 20, y: top + 330, width: cardWidth - 40, height: 80, text: card.rate, fill: "#059669", fontSize: 58, fontWeight: 900, opacity: 1, rotation: 0, visible: true, start, duration, animation: "none" }
+        );
+      });
+      const layers = s.layers.map(layer => layer.id.startsWith("poster-card-") ? layer : { ...layer, duration: start + duration });
+      return { ...s, duration: start + duration, layers: [...layers, ...minimal] };
+    });
+  };
   const moveCertificateSegment = (index: number, direction: -1 | 1) => setScene(s => {
     const groups=s.layers.filter(layer=>/^poster-card-\d+-bg$/.test(layer.id)).sort((a,b)=>a.start-b.start);
     if(!groups[index]||!groups[index+direction])return s;
@@ -427,7 +454,10 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
                 <span className="pointer-events-none truncate text-xs font-bold">{index+1}. {segment.title}</span><span className="pointer-events-none absolute bottom-1 text-[10px] text-emerald-100">{segment.duration.toFixed(1)} ث</span><button aria-label="تغيير بداية الشهادة" className="absolute inset-y-0 left-0 z-10 w-3 cursor-ew-resize bg-emerald-300/50 hover:bg-emerald-200" onPointerDown={event=>{event.currentTarget.setPointerCapture(event.pointerId);setTimelineDrag({index,edge:"left",startX:event.clientX,duration:certificateSegments[index-1]?.duration??segment.duration,pixelsPerSecond:Math.max(8,event.currentTarget.parentElement?.parentElement?.getBoundingClientRect().width??600)/Math.max(1,scene.duration)});}}/><button aria-label="تغيير نهاية الشهادة" className="absolute inset-y-0 right-0 z-10 w-3 cursor-ew-resize bg-emerald-300/50 hover:bg-emerald-200" onPointerDown={event=>{event.currentTarget.setPointerCapture(event.pointerId);setTimelineDrag({index,edge:"right",startX:event.clientX,duration:segment.duration,pixelsPerSecond:Math.max(8,event.currentTarget.parentElement?.parentElement?.getBoundingClientRect().width??600)/Math.max(1,scene.duration)});}}/>
               </div>)}
             </div>
-            <div className="mt-2 space-y-2">
+            <div className="mt-2 flex justify-start">
+              <button type="button" onClick={addEmptyTemplate} className="rounded-md bg-emerald-600 px-3 py-2 text-sm font-bold text-white hover:bg-emerald-500">＋ Empty template — أسماء الشهادات والعائد والشعارات فقط</button>
+          </div>
+          <div className="mt-2 space-y-2">
               {certificateSegments.map((segment,index)=><div key={segment.id} className="flex flex-wrap items-center gap-2 rounded bg-slate-800/80 px-2 py-2 text-xs">
                 <button disabled={index===0} onClick={()=>moveCertificateSegment(index,-1)} className="rounded bg-slate-700 px-2 py-1 disabled:opacity-30">↑</button>
                 <button disabled={index===certificateSegments.length-1} onClick={()=>moveCertificateSegment(index,1)} className="rounded bg-slate-700 px-2 py-1 disabled:opacity-30">↓</button>

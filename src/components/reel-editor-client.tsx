@@ -148,7 +148,8 @@ export default function ReelEditorClient() {
         </section>
 
         <aside className="rounded-xl border border-slate-800 bg-slate-900 p-3">
-          <h2 className="mb-3 font-bold">خصائص العنصر</h2>
+          <h2 className="mb-3 font-bold">خصائص التصميم والعنصر</h2>
+          <div className="mb-4 rounded-lg border border-slate-700 p-2"><Field label="لون خلفية المشهد"><input type="color" value={scene.background} onChange={e=>setScene(s=>({...s,background:e.target.value}))} className="h-9 w-full rounded bg-slate-800"/></Field><Field label="مقاس الفيديو"><select value={`${scene.width}x${scene.height}`} onChange={e=>{const [width,height]=e.target.value.split("x").map(Number);setScene(s=>({...s,width,height}));}} className="control"><option value="1080x1920">عمودي 9:16 — ريلز</option><option value="1080x1350">منشور 4:5</option><option value="1080x1080">مربع 1:1</option><option value="1920x1080">أفقي 16:9</option></select></Field></div>
           {!selected ? <p className="text-sm text-slate-400">اختر طبقة لتعديلها.</p> : <div className="space-y-3 text-sm">
             <Field label="اسم الطبقة"><input value={selected.name} onChange={e=>patchLayer({name:e.target.value})} className="control"/></Field>
             {selected.type==="text" && <><Field label="النص"><textarea rows={4} value={selected.text??""} onChange={e=>patchLayer({text:e.target.value})} className="control"/></Field><Field label="حجم الخط"><input type="number" min="8" max="240" value={selected.fontSize??48} onChange={e=>patchLayer({fontSize:Number(e.target.value)})} className="control"/></Field><Field label="سُمك الخط"><select value={selected.fontWeight??700} onChange={e=>patchLayer({fontWeight:Number(e.target.value)})} className="control"><option value="400">عادي</option><option value="600">متوسط</option><option value="700">عريض</option><option value="900">ثقيل</option></select></Field></>}

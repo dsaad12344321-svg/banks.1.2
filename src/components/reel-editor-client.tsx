@@ -214,6 +214,7 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
   const stopPlayback = React.useCallback(() => setPlaying(false), []);
   const [drag, setDrag] = useState<{ id: string; x: number; y: number; startX: number; startY: number } | null>(null);
   const [timelineDrag,setTimelineDrag]=useState<{index:number;edge:"left"|"right";startX:number;duration:number;pixelsPerSecond:number}|null>(null);
+  const [audioTimelineDrag,setAudioTimelineDrag]=useState<{id:string;startX:number;originalStart:number;pixelsPerSecond:number}|null>(null);
   const certificateSegments = useMemo(() => scene.layers.filter(l=>l.id==="empty-template-bg"||/^poster-card-\d+-bg$/.test(l.id)).sort((a,b)=>a.start-b.start).map(l=>({id:l.id,index:Number(l.id.match(/^poster-card-(\d+)-/)?.[1]??-1),title:l.id==="empty-template-bg"?"Empty Template — جميع الشهادات":l.name.replace(/^خلفية شهادة /,""),start:l.start,duration:l.duration,kind:l.id==="empty-template-bg"?"empty" as const:"certificate" as const})),[scene.layers]);
   const updateCertificateDuration = (index: number, duration: number) => setScene(s => {
     const groups = s.layers.filter(layer => /^poster-card-\d+-bg$/.test(layer.id)).sort((a,b)=>a.start-b.start);
@@ -374,6 +375,7 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
   const selected = scene.layers.find(l => l.id === selectedId) ?? scene.layers[0];
   const ordered = [...scene.layers].reverse();
   const previewLayers = useMemo(() => scene.layers.filter(l => l.visible && playhead >= l.start && playhead <= l.start + l.duration), [scene.layers, playhead]);
+  const moveAudioClip = (id:string,start:number) => setScene(s=>({...s,audioClips:s.audioClips?.map(clip=>clip.id===id?{...clip,start:Math.max(0,Math.min(Math.max(0,s.duration-(clip.track==="music"?0.1:clip.duration)),start)),...(clip.track==="music"?{duration:Math.max(0.1,s.duration-Math.max(0,Math.min(s.duration-0.1,start)))}:{})}:clip)}));
 
   const patchLayer = (patch: Partial<ReelLayer>) => setScene(s => ({ ...s, layers: s.layers.map(l => l.id === selectedId ? { ...l, ...patch } : l) }));
   const addLayer = (type: ReelLayerType) => {
@@ -541,6 +543,21 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
           </div>}
           <div className="mt-4 rounded-xl border border-slate-700 bg-slate-950/70 p-3">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><strong className="text-sm">مسارات الصوت والمؤثرات</strong><span className="text-xs text-slate-400">المساران يعملان بالتزامن مع خط الفيديو</span></div>
+            <div className="mb-3 rounded-lg border border-slate-700 bg-slate-950/80 p-3">
+              <div className="mb-2 flex items-center justify-between gap-2"><strong className="text-xs text-slate-300">Timeline الصوت — اسحب المقطع يمينًا أو يسارًا لتغيير توقيته</strong><span className="text-[10px] text-slate-500">كل عرض المسار = {scene.duration.toFixed(1)} ثانية</span></div>
+              {(["music","effects"] as const).map(track=>{
+                const clips=(scene.audioClips??[]).filter(clip=>clip.track===track);
+                return <div key={track} className="mb-2 last:mb-0">
+                  <div className={`mb-1 text-[11px] font-bold ${track==="music"?"text-sky-300":"text-amber-300"}`}>{track==="music"?"① الموسيقى الخلفية":"② المؤثرات الصوتية"}</div>
+                  <div className="relative h-10 overflow-hidden rounded border border-slate-700 bg-slate-800" onPointerMove={event=>{if(!audioTimelineDrag)return;const delta=(event.clientX-audioTimelineDrag.startX)/audioTimelineDrag.pixelsPerSecond;moveAudioClip(audioTimelineDrag.id,audioTimelineDrag.originalStart+delta);}} onPointerUp={()=>setAudioTimelineDrag(null)} onPointerCancel={()=>setAudioTimelineDrag(null)} onLostPointerCapture={()=>setAudioTimelineDrag(null)}>
+                    <div className="pointer-events-none absolute inset-y-0" style={{left:`${Math.max(0,Math.min(100,playhead/scene.duration*100))}%`}}><div className="h-full border-l-2 border-white/80"/></div>
+                    {clips.map(clip=><div key={clip.id} onPointerDown={event=>{event.stopPropagation();event.currentTarget.setPointerCapture(event.pointerId);setAudioTimelineDrag({id:clip.id,startX:event.clientX,originalStart:clip.start,pixelsPerSecond:Math.max(1,event.currentTarget.parentElement!.getBoundingClientRect().width)/Math.max(1,scene.duration)});}} onContextMenu={event=>{event.preventDefault();if(confirm("حذف هذا المقطع الصوتي من الـ Timeline؟"))setScene(s=>({...s,audioClips:s.audioClips?.filter(item=>item.id!==clip.id)}));}} title="اسحب لتغيير توقيت الصوت — Right click للحذف" className={`absolute inset-y-1 flex cursor-grab touch-none select-none items-center justify-center overflow-hidden rounded px-2 text-[10px] font-bold text-white shadow active:cursor-grabbing ${track==="music"?"bg-sky-600":"bg-amber-600"}`} style={{left:`${Math.max(0,clip.start/scene.duration*100)}%`,width:`${Math.max(2,Math.min(100-clip.start/scene.duration*100,(track==="music"?Math.max(0,scene.duration-clip.start):clip.duration)/scene.duration*100))}%`}}><span className="truncate">{clip.name} · {clip.start.toFixed(1)}s</span></div>)}
+                    {clips.length===0&&<span className="absolute inset-0 flex items-center justify-center text-[10px] text-slate-500">لا يوجد مقطع في هذا المسار</span>}
+                  </div>
+                </div>;
+              })}
+              <div className="mt-1 flex justify-between text-[9px] text-slate-500"><span>0s</span><span>{(scene.duration/2).toFixed(1)}s</span><span>{scene.duration.toFixed(1)}s</span></div>
+            </div>
             <div className="mb-3 rounded-lg border border-sky-900 bg-sky-950/30 p-3">
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><strong className="text-sm text-sky-200">① الموسيقى الخلفية — طوال الريل</strong>
                 <select aria-label="اختيار الموسيقى الخلفية" className="rounded bg-slate-800 px-2 py-1 text-xs" value={scene.audioClips?.find(x=>x.track==="music")?.src??""} onChange={event=>{const preset=AUDIO_PRESETS.find(x=>x.src===event.target.value);setScene(s=>({...s,audioClips:[...(s.audioClips??[]).filter(x=>x.track!=="music"),...(preset?[{id:uid(),name:preset.name,src:preset.src,track:"music" as const,start:0,duration:s.duration,volume:0.35}]:[])]}));}}>
@@ -560,7 +577,7 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
               </div>)}
             </div>
           </div>
-          {playing && <PlaybackTicker duration={scene.duration} onTick={tickPlayhead} onDone={stopPlayback}/>} 
+          {playing && <PlaybackTicker duration={scene.duration} onTick={tickPlayhead} onDone={stopPlayback}/>}<AudioPreviewPlayer playing={playing} playhead={playhead} clips={scene.audioClips??[]} /> 
         </section>
 
         <aside className="rounded-xl border border-slate-800 bg-slate-900 p-3">
@@ -662,5 +679,37 @@ function Field({label,children}:{label:string;children:React.ReactNode}) { retur
 function PlaybackTicker({duration,onTick,onDone}:{duration:number;onTick:(n:number)=>void;onDone:()=>void}) {
   const start=useRef<number|null>(null);
   React.useEffect(()=>{let frame=0;const tick=(now:number)=>{if(start.current===null)start.current=now;const t=((now-start.current)/1000)% (duration+0.001);onTick(t);if(t>=duration-0.04){onTick(duration);onDone();return;}frame=requestAnimationFrame(tick);};frame=requestAnimationFrame(tick);return()=>cancelAnimationFrame(frame);},[duration,onTick,onDone]);
+  return null;
+}
+
+
+function AudioPreviewPlayer({playing,playhead,clips}:{playing:boolean;playhead:number;clips:ReelAudioClip[]}) {
+  const playheadRef=useRef(playhead);
+  playheadRef.current=playhead;
+  React.useEffect(()=>{
+    if(!playing)return;
+    const timers:number[]=[];
+    const players:HTMLAudioElement[]=[];
+    const current=playheadRef.current;
+    clips.forEach(clip=>{
+      const elapsed=Math.max(0,current-clip.start);
+      const total=clip.track==="music"?Math.max(0,clip.duration):clip.duration;
+      if(elapsed>=total)return;
+      const audio=new window.Audio(clip.src);
+      audio.preload="auto";
+      audio.volume=Math.max(0,Math.min(1,clip.volume));
+      players.push(audio);
+      const start=()=>{
+        audio.currentTime=elapsed;
+        void audio.play().catch(error=>console.warn("تعذر تشغيل صوت المعاينة:",error));
+        const remaining=Math.max(0.05,total-elapsed);
+        const timer=window.setTimeout(()=>audio.pause(),remaining*1000);
+        timers.push(timer);
+      };
+      const delay=Math.max(0,(clip.start-current)*1000);
+      if(delay===0)start();else timers.push(window.setTimeout(start,delay));
+    });
+    return ()=>{timers.forEach(timer=>window.clearTimeout(timer));players.forEach(audio=>{audio.pause();audio.currentTime=0;});};
+  },[playing,clips]);
   return null;
 }

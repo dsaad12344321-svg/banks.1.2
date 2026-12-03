@@ -592,7 +592,7 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
       </header>
       <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={e => onImage(e.target.files?.[0])}/>
       <input ref={importRef} type="file" accept="application/json,.json" className="hidden" onChange={e => importProject(e.target.files?.[0])}/>
-      <div className="grid gap-4 xl:grid-cols-[190px_minmax(0,1fr)]">
+      <div className="grid gap-3 xl:h-[calc(100vh-150px)] xl:min-h-[620px] xl:grid-cols-[190px_minmax(0,1fr)] xl:overflow-hidden">
         <aside className="rounded-xl border border-slate-800 bg-slate-900 p-3">
           <details open className="group"><summary className="mb-3 cursor-pointer list-none text-sm font-bold">إدراج <span className="float-left text-slate-500 group-open:rotate-180">⌄</span></summary>
           <div className="grid grid-cols-2 gap-2">
@@ -602,9 +602,9 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
           <div className="mt-3 border-t border-slate-700 pt-3"></div></details>
         </aside>
 
-        <section className="flex min-h-0 min-w-0 flex-col rounded-xl border border-slate-800 bg-slate-900 p-3">
+        <section className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-slate-800 bg-slate-900 p-2">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div><div className="font-bold">معاينة التصميم</div><div className="text-[11px] text-slate-500">تراجع: Ctrl + Z · إعادة: Ctrl + Shift + Z</div></div><div className="flex items-center gap-2 text-xs text-slate-400"><button type="button" aria-label="تصغير إطار المعاينة" onClick={()=>setZoom(v=>Math.max(0.12,Number((v-0.04).toFixed(2))))} className="rounded border border-slate-600 px-2 py-1 text-base">−</button><input aria-label="التكبير" type="range" min="0.12" max="0.9" step="0.01" value={zoom} onChange={e=>setZoom(Number(e.target.value))}/><button type="button" aria-label="تكبير إطار المعاينة" onClick={()=>setZoom(v=>Math.min(0.9,Number((v+0.04).toFixed(2))))} className="rounded border border-slate-600 px-2 py-1 text-base">＋</button><span>{Math.round(zoom*100)}%</span></div></div>
-          <div className="flex min-h-[260px] flex-1 items-center justify-center overflow-auto rounded-lg bg-[radial-gradient(#334155_1px,transparent_1px)] [background-size:18px_18px] p-4">
+          <div className="flex min-h-[180px] flex-1 items-center justify-center overflow-auto rounded-lg bg-[radial-gradient(#334155_1px,transparent_1px)] [background-size:18px_18px] p-4">
             <svg id="reel-editor-artboard" viewBox={`0 0 ${scene.width} ${scene.height}`} width={scene.width*zoom} height={scene.height*zoom} style={{background:scene.background,flexShrink:0,touchAction:"none"}} onPointerMove={e=>{if(!drag)return;const r=e.currentTarget.getBoundingClientRect();const dx=(e.clientX-r.left-drag.startX)/zoom;const dy=(e.clientY-r.top-drag.startY)/zoom;const moving=scene.layers.find(l=>l.id===drag.id);if(!moving)return;const proposed={x:drag.x+dx,y:drag.y+dy};const snapped=snapLayerPosition(moving,proposed,scene.layers,scene.width,scene.height);setGuides(snapped.guides);setScene(s=>({...s,layers:s.layers.map(l=>l.id===drag.id?{...l,x:snapped.x,y:snapped.y}:l)}));}} onPointerUp={()=>{setDrag(null);setGuides(null);draggingRef.current=false;dragHistoryCapturedRef.current=false;}} onPointerLeave={()=>{setDrag(null);setGuides(null);draggingRef.current=false;dragHistoryCapturedRef.current=false;}}>
               <rect width={scene.width} height={scene.height} fill={scene.background}/>
               {previewLayers.map(layer => <g key={layer.id} style={animationStyle(layer)} onPointerDown={e=>{e.stopPropagation();setSelectedId(layer.id);draggingRef.current=true;dragHistoryCapturedRef.current=false;const r=e.currentTarget.ownerSVGElement!.getBoundingClientRect();setDrag({id:layer.id,x:layer.x,y:layer.y,startX:e.clientX-r.left,startY:e.clientY-r.top});}} className="cursor-move">{renderLayer(layer)}</g>)}

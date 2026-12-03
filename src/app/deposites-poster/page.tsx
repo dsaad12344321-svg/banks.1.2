@@ -1,78 +1,54 @@
 import type { Metadata } from "next";
 import { readFile } from "fs/promises";
 import path from "path";
-import ReelEditorClient from "@/components/reel-editor-client";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import DepositsPosterClient from "@/components/deposits-poster-client";
+import type { Bank } from "@/lib/deposits-poster";
 import { SITE_URL, generateSEOMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = generateSEOMetadata({
-  title: "محرر ريلز الودائع البنكية",
-  description: "محرر فيديو متكامل لتصميم ريلز الودائع البنكية مع الطبقات والموسيقى والمؤثرات وتصدير MP4.",
-  keywords: ["الودائع البنكية", "محرر ريلز الودائع", "فيديو الودائع", "دليلك البنكي"],
+  title: "منشئ منشورات الودائع",
+  description: "أنشئ منشورات احترافية تضم أي عدد من الودائع من مختلف البنوك المصرية بجودة عالية جاهزة للنشر على فيسبوك وإنستجرام وتيك توك ويوتيوب.",
+  keywords: ["الودائع البنكية", "أفضل الودائع", "منشئ منشورات الودائع", "ودائع البنك الأهلي", "ودائع بنك مصر", "Deposits Poster Studio"],
   ogType: "website",
   canonical: `${SITE_URL}/deposites-poster`,
 });
 
-type BankDepositData = {
-  banks?: Array<{
-    id: string;
-    name: string;
-    logo?: string;
-    deposits?: Array<{
-      id: string;
-      name: string;
-      duration: number;
-      interestRate: number;
-      type: "monthly" | "maturity" | "upfront";
-      minAmount: number;
-      description?: string;
-    }>;
-  }>;
-};
-
-async function getPosterData() {
-  const filePath = path.join(process.cwd(), "src", "data", "bank-deposits.json");
-  const raw = await readFile(filePath, "utf8");
-  const data = JSON.parse(raw) as BankDepositData;
-  const cards = (data.banks ?? []).flatMap((bank) =>
-    (bank.deposits ?? []).map((deposit) => ({
-      id: deposit.id,
-      eyebrow: bank.name,
-      title: deposit.name.trim(),
-      logo: bank.logo,
-      rate: `${deposit.interestRate}% سنويًا`,
-      details: [
-        `المدة: ${deposit.duration % 12 === 0 ? deposit.duration / 12 + " سنة" : deposit.duration + " شهر"}`,
-        `دورية الصرف: ${deposit.type === "monthly" ? "شهري" : deposit.type === "upfront" ? "مقدمًا" : "في نهاية المدة"}`,
-        `الحد الأدنى: ${deposit.minAmount.toLocaleString("ar-EG")} جنيه`,
-        "نوع العائد: ثابت",
-        ...(deposit.description ? [deposit.description] : []),
-      ],
-    }))
-  );
-
-  return {
-    type: "deposits" as const,
-    title: "أفضل الودائع البنكية",
-    subtitle: "تحديث أسعار عوائد الودائع",
-    issueDate: new Date().toISOString().slice(0, 10),
-    theme: "green",
-    size: "story",
-    cards,
-  };
+async function getBankData(): Promise<Bank[]> {
+  try {
+    const filePath = path.join(process.cwd(), "src", "data", "bank-deposits.json");
+    const raw = await readFile(filePath, "utf8");
+    const data = JSON.parse(raw);
+    return data.banks ?? [];
+  } catch (error) {
+    console.error("Failed to load bank deposits", error);
+    return [];
+  }
 }
 
-export default async function DepositsReelEditorPage() {
-  const posterData = await getPosterData();
-
+export default async function DepositsPosterPage() {
+  const banks = await getBankData();
   return (
-    <main className="min-h-screen bg-slate-950">
-      <header className="mx-auto max-w-7xl px-4 py-5 text-center text-white">
-        <h1 className="text-2xl font-extrabold">محرر ريلز الودائع — دليلك البنكي</h1>
-        <p className="mt-2 text-sm text-slate-300">
-          محرر مستقل للودائع، ببيانات الودائع المسجلة في الموقع، مع حفظ مشروع Default منفصل عن محرر الشهادات.
-        </p>
-      </header>
-      <ReelEditorClient posterData={posterData} />
-    </main>
+    <div className="min-h-screen bg-background">
+      <div className="container mx-auto max-w-7xl px-4 py-10">
+        <header className="mb-10 text-center">
+          <h1 className="mb-4 text-4xl font-extrabold tracking-tight">منشئ منشورات الودائع</h1>
+          <p className="mx-auto max-w-3xl text-lg text-muted-foreground">
+            أنشئ منشورات احترافية تضم أى عدد من الودائع من مختلف البنوك المصرية بجودة عالية جاهزة للنشر على فيسبوك وإنستجرام وتيك توك ويوتيوب.
+          </p>
+        </header>
+        <Card className="border-2">
+          <CardHeader className="text-center">
+            <CardTitle className="text-2xl">deposits Poster Studio</CardTitle>
+            <CardDescription>
+              اختر الودائع التى تريدها، ثم قم بتنزيل الصورة أو نسخ النص الجاهز للنشر.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <DepositsPosterClient banks={banks} />
+          </CardContent>
+        </Card>
+      </div>
+    </div>
   );
 }

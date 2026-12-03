@@ -38,6 +38,30 @@ function sceneFromGenericPoster(data: PosterData): ReelScene {
 
 
 function sceneFromPoster(data: PosterData): ReelScene {
+  if (data.type === "deposits" && data.cards.length > 1) {
+    const clipDuration = 5;
+    const transition = 0.5;
+    const step = clipDuration - transition;
+    const totalDuration = data.cards.length * clipDuration - transition * (data.cards.length - 1);
+    const first = sceneFromGenericPoster({ ...data, cards: [data.cards[0]] });
+    const shared = first.layers.filter(layer => !layer.id.startsWith("poster-card-")).map(layer => ({ ...layer, duration: totalDuration }));
+    const cardLayers: ReelLayer[] = [];
+    data.cards.forEach((card, index) => {
+      const single = sceneFromGenericPoster({ ...data, cards: [card] });
+      const start = index * step;
+      single.layers.filter(layer => layer.id.startsWith("poster-card-0-")).forEach(source => {
+        const suffix = source.id.replace("poster-card-0", "");
+        cardLayers.push({
+          ...source,
+          id: "poster-card-" + index + suffix,
+          name: source.name.replace(/— .+$/, "— " + card.title).replace(/^خلفية .+$/, "خلفية الوديعة " + card.title).replace(/^تفاصيل الشهادة/, "تفاصيل الوديعة"),
+          start,
+          duration: clipDuration,
+        });
+      });
+    });
+    return { ...first, duration: totalDuration, layers: [...shared, ...cardLayers] };
+  }
   if (data.type !== "certificates" || data.cards.length <= 1) {
     if (data.type === "certificates" && data.cards.length === 1) return sceneFromSingleCertificate(data);
     return sceneFromGenericPoster(data);
@@ -329,7 +353,7 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
     }catch(error){setDropboxError(error instanceof Error?error.message:"تعذر إضافة الملف");}
     finally{setDropboxAdding(null);}
   };
-  const certificateSegments = useMemo(() => scene.layers.filter(l=>l.id==="empty-template-bg"||/^poster-card-\d+-bg$/.test(l.id)).sort((a,b)=>a.start-b.start).map(l=>({id:l.id,index:Number(l.id.match(/^poster-card-(\d+)-/)?.[1]??-1),title:l.id==="empty-template-bg"?"Empty Template — جميع الشهادات":l.name.replace(/^خلفية شهادة /,""),start:l.start,duration:l.duration,kind:l.id==="empty-template-bg"?"empty" as const:"certificate" as const})),[scene.layers]);
+  const certificateSegments = useMemo(() => scene.layers.filter(l=>l.id==="empty-template-bg"||/^poster-card-\d+-bg$/.test(l.id)).sort((a,b)=>a.start-b.start).map(l=>({id:l.id,index:Number(l.id.match(/^poster-card-(\d+)-/)?.[1]??-1),title:l.id==="empty-template-bg"?"Empty Template — جميع الودائع":l.name.replace(/^خلفية شهادة /,""),start:l.start,duration:l.duration,kind:l.id==="empty-template-bg"?"empty" as const:"certificate" as const})),[scene.layers]);
   const updateCertificateDuration = (index: number, duration: number) => setScene(s => {
     const groups = s.layers.filter(layer => /^poster-card-\d+-bg$/.test(layer.id)).sort((a,b)=>a.start-b.start);
     const target = groups[index]; if (!target) return s;
@@ -369,7 +393,7 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
     const rows=Math.max(...positions.map(p=>p.row))+1;
     const cols=Math.max(...positions.map(p=>p.col))+1;
     const gap=22,cellW=(area.width-gap*(cols-1))/cols,cellH=(area.height-gap*(rows-1))/rows;
-    const layers:ReelLayer[]=[{id:"empty-template-bg",name:"Empty Template — جميع الشهادات",type:"rect",x:0,y:0,width:s.width,height:s.height,fill:"#fff",opacity:0,rotation:0,visible:true,start,duration,animation:"none"}];
+    const layers:ReelLayer[]=[{id:"empty-template-bg",name:"Empty Template — جميع الودائع",type:"rect",x:0,y:0,width:s.width,height:s.height,fill:"#fff",opacity:0,rotation:0,visible:true,start,duration,animation:"none"}];
     posterData.cards.forEach((c,i)=>{
       const pos=positions[i]??{row:Math.floor(i/cols),col:i%cols};
       const w=cellW,h=cellH,x=area.x+pos.col*(cellW+gap),y=area.y+pos.row*(cellH+gap),p="empty-template-card-"+i;

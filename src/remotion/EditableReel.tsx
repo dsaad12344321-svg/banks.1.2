@@ -59,7 +59,7 @@ export const EditableReel: React.FC<{ scene: ReelScene }> = ({ scene }) => {
         </text>;
       })}
     </svg>
-    {scene.audioClips?.map(clip => <Sequence key={clip.id} from={Math.max(0, Math.round(clip.start * fps))} durationInFrames={Math.max(1, Math.round((clip.track === "music" ? Math.max(0, scene.duration - clip.start) : clip.duration) * fps))}>
+    {scene.audioClips?.map(clip => <Sequence key={clip.id} from={Math.max(0, Math.round(clip.start * fps))} durationInFrames={Math.max(1, Math.round(clip.duration * fps))}>
       <Audio src={clip.src} startFrom={Math.max(0, Math.round((clip.trimStart??0)*fps))} volume={Math.max(0, Math.min(1, clip.volume))} crossOrigin="anonymous" disallowFallbackToHtml5Audio />
     </Sequence>)}
     </>

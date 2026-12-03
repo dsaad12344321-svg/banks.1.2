@@ -215,6 +215,7 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
   const audioContextRef = useRef<AudioContext | null>(null);
   const audioSourcesRef = useRef<AudioBufferSourceNode[]>([]);
   const audioGainNodesRef = useRef<GainNode[]>([]);
+  const previewMasterGainRef = useRef<GainNode | null>(null);
   const [rendering, setRendering] = useState(false);
   const [renderProgress, setRenderProgress] = useState(0);
   const tickPlayhead = React.useCallback((value: number) => setPlayhead(value), []);
@@ -223,6 +224,8 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
     audioSourcesRef.current = [];
     audioGainNodesRef.current.forEach(gain => { try { gain.disconnect(); } catch {} });
     audioGainNodesRef.current = [];
+    previewMasterGainRef.current?.disconnect();
+    previewMasterGainRef.current = null;
     const context = audioContextRef.current;
     audioContextRef.current = null;
     if (context && context.state !== "closed") void context.close();
@@ -235,6 +238,10 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
     const context = new AudioContextConstructor();
     audioContextRef.current = context;
     try { await context.resume(); } catch (error) { console.warn("تعذر تفعيل الصوت:", error); }
+    const masterGain = context.createGain();
+    masterGain.gain.value = previewVolume;
+    masterGain.connect(context.destination);
+    previewMasterGainRef.current = masterGain;
     const initialPlayhead = playheadRef.current;
     const startedAt = performance.now();
     await Promise.all(clips.map(async clip => {
@@ -254,8 +261,8 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
         const source = context.createBufferSource();
         const gain = context.createGain();
         source.buffer = buffer;
-        gain.gain.value = Math.max(0, Math.min(1, clip.volume * previewVolume));
-        source.connect(gain); gain.connect(context.destination);
+        gain.gain.value = Math.max(0, Math.min(1, clip.volume));
+        source.connect(gain); gain.connect(masterGain);
         audioSourcesRef.current.push(source); audioGainNodesRef.current.push(gain);
         source.start(context.currentTime + delay, offset, remaining);
       } catch (error) {
@@ -270,6 +277,8 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
   const [effectTimelineDrag,setEffectTimelineDrag]=useState<{id:string;edge:"left"|"right";startX:number;originalStart:number;originalDuration:number;pixelsPerSecond:number}|null>(null);
   const [effectLayerMenu,setEffectLayerMenu]=useState<{effectId:string;layerIds:string[];x:number;y:number}|null>(null);
   const [previewVolume,setPreviewVolume]=useState(1);
+  React.useEffect(() => { if (previewMasterGainRef.current) previewMasterGainRef.current.gain.setTargetAtTime(previewVolume, previewMasterGainRef.current.context.currentTime, 0.04); }, [previewVolume]);
+  const playPreview = () => { if (playheadRef.current >= scene.duration) { playheadRef.current = 0; setPlayhead(0); } setPlaying(true); void startAudioPreview(scene.audioClips ?? [], scene.duration); };
   const [waveforms,setWaveforms]=useState<Record<string,number[]>>({});
   React.useEffect(()=>{let cancelled=false;const context=new AudioContext();const load=async()=>{const clips=scene.audioClips??[];for(const clip of clips){if(cancelled)break;try{const response=await fetch(clip.src);if(!response.ok)continue;const buffer=await context.decodeAudioData(await response.arrayBuffer());const channel=buffer.getChannelData(0);const bars=240;const step=Math.max(1,Math.floor(channel.length/bars));const peaks=Array.from({length:bars},(_,i)=>{let peak=0;const end=Math.min(channel.length,(i+1)*step);for(let j=i*step;j<end;j+=2)peak=Math.max(peak,Math.abs(channel[j]));return Math.max(.025,peak);});if(!cancelled)setWaveforms(current=>({...current,[clip.id]:peaks}));if(!clip.sourceDuration||Math.abs(clip.sourceDuration-buffer.duration)>.05)setScene(current=>({...current,audioClips:current.audioClips?.map(item=>item.id===clip.id?{...item,sourceDuration:buffer.duration,trimStart:item.trimStart??0,duration:Math.min(item.duration,Math.max(.1,buffer.duration-(item.trimStart??0)))}:item)}));}catch{}}};void load();return()=>{cancelled=true;void context.close();};},[scene.audioClips?.map(c=>`${c.id}:${c.src}`).join("|")]);
   const [audioPicker,setAudioPicker]=useState<"music"|"effects"|null>(null);
@@ -638,7 +647,7 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
             <div className="mb-3 flex items-center justify-between gap-2"><strong className="text-sm">طبقات القالب</strong><button type="button" onClick={()=>setLayersDrawerOpen(v=>!v)} className="rounded-md border border-slate-600 bg-slate-800 px-3 py-2 text-xs font-semibold hover:bg-slate-700">{layersDrawerOpen?"إغلاق الطبقات":"فتح الطبقات ☰"}</button></div>
             <label className="mb-1 text-xs text-slate-400" htmlFor="template-layer-picker">اختر القالب</label>
             <select id="template-layer-picker" className="w-full rounded-md border border-slate-600 bg-slate-800 px-2 py-2 text-xs" value={selectedTemplateNumber} onChange={e=>setSelectedTemplateNumber(Number(e.target.value))}>{certificateSegments.map((seg,i)=><option key={seg.id} value={i+1}>{i+1} — {seg.title}</option>)}</select>
-            {layersDrawerOpen&&<div className="mt-3 max-h-[clamp(150px,25vh,260px)] overflow-y-auto rounded-lg border border-slate-800 bg-slate-900/70 p-2">{(()=>{const seg=certificateSegments[selectedTemplateNumber-1];if(!seg)return <p className="text-xs text-slate-500">لا توجد قوالب محددة</p>;const prefix=seg.kind==="empty"?"empty-template-card-":`poster-card-${seg.index}-`;const headerIds=new Set(["poster-brand","poster-title","poster-subtitle","poster-date"]);const group=scene.layers.filter(l=>l.id.startsWith(prefix)||(seg.kind==="empty"&&headerIds.has(l.id)));return group.map((layer,i)=><button key={layer.id} onClick={()=>setSelectedId(layer.id)} className={`block w-full truncate rounded px-2 py-2 text-right text-xs ${selectedId===layer.id?"bg-emerald-700 text-white":"hover:bg-slate-800"}`}>{i+1}. {layer.name}</button>);})()}</div>}
+            {layersDrawerOpen&&<div className="mt-3 max-h-[clamp(150px,25vh,260px)] overflow-y-auto rounded-lg border border-slate-800 bg-slate-900/70 p-2">{(()=>{const seg=certificateSegments[selectedTemplateNumber-1];if(!seg)return <p className="text-xs text-slate-500">لا توجد قوالب محددة</p>;const prefix=seg.kind==="empty"?"empty-template-card-":`poster-card-${seg.index}-`;const headerIds=new Set(["poster-brand","poster-title","poster-subtitle","poster-date"]);const group=scene.layers.filter(l=>l.id.startsWith(prefix)||(seg.kind==="empty"&&headerIds.has(l.id)));return group.map((layer,i)=><button key={layer.id} onClick={()=>setSelectedId(layer.id)} className={`block w-full truncate rounded px-2 py-2 text-right text-xs ${selectedId===layer.id?"bg-emerald-700 text-white":"hover:bg-slate-800"}`}>{i+1}. {layer.name}</button>);})()}</div>}<div className="mt-auto border-t border-slate-800 pt-3"><div className="flex items-center justify-center gap-2"><button type="button" onClick={playPreview} title="تشغيل معاينة الفيديو" aria-label="تشغيل معاينة الفيديو" className="flex h-8 w-8 items-center justify-center rounded-md border border-emerald-600 bg-emerald-700 text-sm text-white hover:bg-emerald-600">▶</button><button type="button" onClick={stopPlayback} title="إيقاف المعاينة" aria-label="إيقاف المعاينة" className="flex h-8 w-8 items-center justify-center rounded-md border border-slate-600 bg-slate-800 text-sm text-white hover:bg-slate-700">■</button><span className="ml-1 text-base" title="مستوى الصوت" aria-label="مستوى الصوت">🔊</span><input type="range" aria-label="رفع وخفض صوت المعاينة" min="0" max="1" step="0.05" value={previewVolume} onChange={e=>setPreviewVolume(Number(e.target.value))} className="w-24 accent-emerald-500"/><span className="w-8 text-left text-[10px] tabular-nums text-slate-400">{Math.round(previewVolume*100)}%</span></div></div>
           </div>
           </div>
           {certificateSegments.length > 0 && <div className="mt-3 rounded-lg border border-slate-700 bg-slate-950/70 p-3">

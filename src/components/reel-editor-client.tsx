@@ -104,6 +104,36 @@ function sceneFromPoster(data: PosterData): ReelScene {
   return { ...template, duration: totalDuration, layers: [...layers, ...cardLayers] };
 }
 
+
+function normalizeDepositTemplateLayouts(scene: ReelScene): ReelScene {
+  const firstTemplate = new Map<string, ReelLayer>();
+  scene.layers.forEach(layer => {
+    const match = layer.id.match(/^poster-card-0-(.+)$/);
+    if (match) firstTemplate.set(match[1], layer);
+  });
+  if (!firstTemplate.size) return scene;
+
+  let changed = false;
+  const layers = scene.layers.map(layer => {
+    const match = layer.id.match(/^poster-card-(\\d+)-(.+)$/);
+    if (!match || Number(match[1]) === 0) return layer;
+    const base = firstTemplate.get(match[2]);
+    if (!base) return layer;
+    const { id: _id, name: _name, text: _text, start: _start, duration: _duration, ...design } = base;
+    changed = true;
+    return {
+      ...layer,
+      ...design,
+      id: layer.id,
+      name: layer.name,
+      ...(layer.type === "text" ? { text: layer.text } : {}),
+      start: layer.start,
+      duration: layer.duration,
+    };
+  });
+  return changed ? { ...scene, layers } : scene;
+}
+
 function sceneFromSingleCertificate(data: PosterData): ReelScene {
   const duration = 12;
   const card = data.cards[0];
@@ -411,7 +441,7 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
       .map(l=>({...l,duration:start+duration}));
     return {...s,duration:start+duration,layers:[...shared,...s.layers.filter(l=>l.id.startsWith("poster-card-")),...layers]};
   });setTemplatePickerOpen(false);};
-  const loadDraft=(d:{name:string;scene:ReelScene})=>{setScene(d.scene);setSelectedId(d.scene.layers[0]?.id??"");setPlayhead(0);setTemplatePickerOpen(false);};
+  const loadDraft=(d:{name:string;scene:ReelScene})=>{const draftScene=posterData?.type==="deposits"?normalizeDepositTemplateLayouts(d.scene):d.scene;setScene(draftScene);setSelectedId(draftScene.layers[0]?.id??"");setPlayhead(0);setTemplatePickerOpen(false);};
   const saveCurrentDraft=()=>{const name=prompt("اسم الـ Draft الجديد:");if(!name?.trim())return;const next=[...savedDrafts.filter(d=>d.name!==name.trim()),{name:name.trim(),scene}];try{localStorage.setItem(draftStorageKey,JSON.stringify(next));setSavedDrafts(next);alert("تم حفظ الـ Draft.");}catch{alert("تعذر حفظ الـ Draft.");}};
   const deleteTimelineSegment=(id:string)=>{const prefix=id==="empty-template-bg"?"empty-template-":id.replace(/-bg$/,"-");const remove=(v:string)=>id==="empty-template-bg"?(v===id||v.startsWith(prefix)):v.startsWith(prefix);setScene(s=>{const layers=s.layers.filter(l=>!remove(l.id)),duration=Math.max(1,...layers.map(l=>l.start+l.duration));return {...s,duration,layers:layers.map(l=>l.id.startsWith("poster-card-")||l.id.startsWith("empty-template-")?l:{...l,duration})};});setSelectedId(v=>remove(v)?"":v);};
 
@@ -511,7 +541,7 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
   };
   const copySavedConfig = async () => { if (!savedConfig) return; try { await navigator.clipboard.writeText(savedConfig); alert("تم نسخ الإعدادات. يمكنك لصقها هنا في الشات."); } catch { const area = document.getElementById("saved-layout-json") as HTMLTextAreaElement | null; area?.focus(); area?.select(); document.execCommand("copy"); alert("تم تحديد الإعدادات؛ انسخها باستخدام Ctrl+C."); } };
   const saveProjectForChat = async () => { try { const payload={format:"daleelak-reel-project-v1",savedAt:new Date().toISOString(),scene:sceneRef.current};const code=JSON.stringify(payload,null,2);setSavedConfig(code);localStorage.setItem(projectStorageKey,code);if(!posterData){localStorage.setItem("daleelak-reel-project-v1",code);}setDefaultProjectAvailable(true);try{await navigator.clipboard.writeText(code);alert("تم حفظ المشروع الكامل كـ Default داخل هذا المتصفح، بما في ذلك القوالب والطبقات والموسيقى والمؤثرات وتوقيتها. وتم نسخ نسخة JSON احتياطية.");}catch{alert("تم حفظ المشروع الكامل كـ Default داخل هذا المتصفح. كود JSON الاحتياطي ظاهر أسفل المحرر.");}}catch(error){alert("تعذر حفظ المشروع داخل المتصفح. قد تكون مساحة التخزين ممتلئة، خصوصًا إذا كانت هناك ملفات صوت مرفوعة من الجهاز. جرّب تصدير نسخة JSON أو تقليل حجم الملفات. التفاصيل: "+(error instanceof Error?error.message:"خطأ غير معروف"));} };
-  const loadDefaultProject = async () => { try { let raw=localStorage.getItem(projectStorageKey);if(!raw&&posterData?.type==="deposits"){setScene(startingScene);setSelectedId(startingScene.layers[0]?.id??"");setPlayhead(0);playheadRef.current=0;setTemplatePickerOpen(false);return;}if(!raw){const response=await fetch("/reel-project-default.json",{cache:"no-store"});if(!response.ok)throw new Error("تعذر تحميل قالب Default المحفوظ.");raw=await response.text();try{localStorage.setItem(projectStorageKey,raw);}catch{}}const parsed=JSON.parse(raw);const data=(parsed?.scene??parsed) as ReelScene;if(data.version!==1||!Array.isArray(data.layers))throw new Error("ملف المشروع المحفوظ غير صالح.");setScene(data);setSelectedId(data.layers[0]?.id??"");setPlayhead(0);playheadRef.current=0;setTemplatePickerOpen(false); } catch(error) { alert(error instanceof Error?error.message:"تعذر فتح المشروع المحفوظ."); } };
+  const loadDefaultProject = async () => { try { let raw=localStorage.getItem(projectStorageKey);if(!raw&&posterData?.type==="deposits"){setScene(startingScene);setSelectedId(startingScene.layers[0]?.id??"");setPlayhead(0);playheadRef.current=0;setTemplatePickerOpen(false);return;}if(!raw){const response=await fetch("/reel-project-default.json",{cache:"no-store"});if(!response.ok)throw new Error("تعذر تحميل قالب Default المحفوظ.");raw=await response.text();try{localStorage.setItem(projectStorageKey,raw);}catch{}}const parsed=JSON.parse(raw);const data=(parsed?.scene??parsed) as ReelScene;if(data.version!==1||!Array.isArray(data.layers))throw new Error("ملف المشروع المحفوظ غير صالح.");const projectScene=posterData?.type==="deposits"?normalizeDepositTemplateLayouts(data):data;setScene(projectScene);setSelectedId(projectScene.layers[0]?.id??"");setPlayhead(0);playheadRef.current=0;setTemplatePickerOpen(false); } catch(error) { alert(error instanceof Error?error.message:"تعذر فتح المشروع المحفوظ."); } };
   const fileRef = useRef<HTMLInputElement>(null);
   const importRef = useRef<HTMLInputElement>(null);
   const selected = scene.layers.find(l => l.id === selectedId) ?? scene.layers[0];

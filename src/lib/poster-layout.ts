@@ -5,6 +5,14 @@ export type PosterLayoutSize =
   | "portrait34"
   | "landscape";
 
+export const POSTER_DIMENSIONS: Record<PosterLayoutSize, { width: number; height: number; label: string }> = {
+  story: { width: 1080, height: 1920, label: "Story 9:16 (1080×1920)" },
+  square: { width: 1080, height: 1080, label: "Square 1:1 (1080×1080)" },
+  portrait45: { width: 1080, height: 1350, label: "Portrait 4:5 (1080×1350)" },
+  portrait34: { width: 1080, height: 1440, label: "Portrait 3:4 (1080×1440)" },
+  landscape: { width: 1200, height: 627, label: "Landscape 1.91:1 (1200×627)" },
+};
+
 export interface PosterLayout {
   headerX: number;
   headerY: number;

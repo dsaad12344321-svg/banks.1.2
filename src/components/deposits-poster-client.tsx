@@ -10,6 +10,8 @@ import {
 import { toPng } from "html-to-image";
 
 import { toast } from "sonner";
+import PosterVideoStudio from "@/components/poster-video-studio";
+import PosterReelEditor from "@/components/poster-reel-editor";
 
 import {
   Bank,
@@ -20,6 +22,9 @@ import {
   createPosterBanks,
   getEnabledDeposits,
   generateCaption,
+  generatePracticalExample,
+  getReturnTypeLabel,
+  getPeriodLabel,
 } from "@/lib/deposits-poster";
 
 import DepositSelection from "@/components/deposit-selection";
@@ -427,7 +432,8 @@ export default function DepositsPosterClient({
   =========================== */
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[380px_1fr]">
+    <div className="space-y-8">
+      <div className="grid gap-8 lg:grid-cols-[380px_1fr]">
 
       <DepositSelection
         banks={settings.banks}
@@ -474,6 +480,30 @@ export default function DepositsPosterClient({
         />
       </div>
 
+      </div>
+      <PosterVideoStudio
+        type="deposits"
+        size={settings.size}
+        title={selectedDeposits.length > 0 && selectedDeposits.every((deposit) => deposit.bankName === selectedDeposits[0]?.bankName) ? `ودائع ${selectedDeposits[0]?.bankName}` : "أفضل الودائع البنكية"}
+        subtitle="تحديث أسعار عوائد الودائع"
+        issueDate={settings.issueDate}
+        theme={settings.theme}
+        cards={selectedDeposits.map((deposit) => ({
+          id: deposit.id,
+          eyebrow: deposit.bankName,
+          title: deposit.name,
+          logo: deposit.bankLogo,
+          rate: `${deposit.interestRate}%`,
+          details: [
+            `المدة: ${deposit.duration % 12 === 0 ? deposit.duration / 12 + " سنوات" : deposit.duration + " شهر"}`,
+            `دورية الصرف: ${getPeriodLabel(deposit.type)}`,
+            `نوع العائد: ${getReturnTypeLabel(deposit.returnType)}`,
+            `الحد الأدنى: ${deposit.minAmount.toLocaleString("ar-EG")} جنيه`,
+          ],
+          example: settings.showPracticalExample ? generatePracticalExample(deposit) : undefined,
+        }))}
+      />
+      <PosterReelEditor type="deposits" size={settings.size} title={selectedDeposits.length > 0 && selectedDeposits.every((deposit) => deposit.bankName === selectedDeposits[0]?.bankName) ? `ودائع ${selectedDeposits[0]?.bankName}` : "أفضل الودائع البنكية"} subtitle={"تحديث أسعار عوائد الودائع"} issueDate={settings.issueDate} theme={settings.theme} cards={selectedDeposits.map((deposit) => ({ id: deposit.id, eyebrow: deposit.bankName, title: deposit.name, logo: deposit.bankLogo, rate: `${deposit.interestRate}%`, details: [`المدة: ${deposit.duration % 12 === 0 ? deposit.duration / 12 + " سنوات" : deposit.duration + " شهر"}`, `دورية الصرف: ${getPeriodLabel(deposit.type)}`, `نوع العائد: ${getReturnTypeLabel(deposit.returnType)}`, `الحد الأدنى: ${deposit.minAmount.toLocaleString("ar-EG")} جنيه`], example: settings.showPracticalExample ? generatePracticalExample(deposit) : undefined }))} />
     </div>
   );
 }

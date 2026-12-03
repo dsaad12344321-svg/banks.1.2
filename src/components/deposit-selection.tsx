@@ -121,9 +121,14 @@ export default function DepositSelection({
         =========================== */}
 
         <div>
-          <Label className="mb-4 block">
-            اختر الودائع
-          </Label>
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <Label className="block text-base font-bold">
+              الودائع المتاحة
+            </Label>
+            <span className="rounded-full bg-emerald-100 px-3 py-1 text-sm font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
+              تم اختيار {banks.reduce((total, bank) => total + bank.deposits.filter(deposit => deposit.enabled).length, 0)} ودائع
+            </span>
+          </div>
 
           <div className="space-y-4">
             {banks.map((bank) => (

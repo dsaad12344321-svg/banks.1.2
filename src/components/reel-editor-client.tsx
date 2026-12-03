@@ -115,7 +115,7 @@ function normalizeDepositTemplateLayouts(scene: ReelScene): ReelScene {
 
   let changed = false;
   const layers = scene.layers.map(layer => {
-    const match = layer.id.match(/^poster-card-(\\d+)-(.+)$/);
+    const match = layer.id.match(/^poster-card-(\d+)-(.+)$/);
     if (!match || Number(match[1]) === 0) return layer;
     const base = firstTemplate.get(match[2]);
     if (!base) return layer;

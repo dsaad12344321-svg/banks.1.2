@@ -176,6 +176,7 @@ const download = (name: string, content: string, type: string) => {
 export default function ReelEditorClient({ posterData }: { posterData?: PosterData } = {}) {
   const startingScene = posterData ? sceneFromPoster(posterData) : initialScene;
   const projectStorageKey = posterData?.type === "deposits" ? "daleelak-reel-project-deposits-default-v1" : "daleelak-reel-project-default-v1";
+  const draftStorageKey = posterData?.type === "deposits" ? "daleelak-reel-template-deposit-drafts-v1" : "daleelak-reel-template-certificate-drafts-v1";
   const [scene, setSceneState] = useState<ReelScene>(startingScene);
   const sceneRef = useRef<ReelScene>(startingScene);
   const undoStackRef = useRef<ReelScene[]>([]);
@@ -373,7 +374,7 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
   const [templatePickerOpen,setTemplatePickerOpen]=useState(false);
   const [savedDrafts,setSavedDrafts]=useState<Array<{name:string;scene:ReelScene}>>([]);
   const [defaultProjectAvailable,setDefaultProjectAvailable]=useState(false);
-  React.useEffect(()=>{try{const v=localStorage.getItem("daleelak-reel-template-drafts-v1");if(v)setSavedDrafts(JSON.parse(v));}catch{}setDefaultProjectAvailable(true);},[]);
+  React.useEffect(()=>{try{const v=localStorage.getItem(draftStorageKey);if(v)setSavedDrafts(JSON.parse(v));}catch{}setDefaultProjectAvailable(true);},[]);
   const addEmptyTemplate=()=>setTemplatePickerOpen(true);
   const createEmptyTemplate=()=>{if(!posterData?.cards?.length)return;setScene(s=>{
     const start=s.duration,duration=8,n=posterData.cards.length;
@@ -411,7 +412,7 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
     return {...s,duration:start+duration,layers:[...shared,...s.layers.filter(l=>l.id.startsWith("poster-card-")),...layers]};
   });setTemplatePickerOpen(false);};
   const loadDraft=(d:{name:string;scene:ReelScene})=>{setScene(d.scene);setSelectedId(d.scene.layers[0]?.id??"");setPlayhead(0);setTemplatePickerOpen(false);};
-  const saveCurrentDraft=()=>{const name=prompt("اسم الـ Draft الجديد:");if(!name?.trim())return;const next=[...savedDrafts.filter(d=>d.name!==name.trim()),{name:name.trim(),scene}];try{localStorage.setItem("daleelak-reel-template-drafts-v1",JSON.stringify(next));setSavedDrafts(next);alert("تم حفظ الـ Draft.");}catch{alert("تعذر حفظ الـ Draft.");}};
+  const saveCurrentDraft=()=>{const name=prompt("اسم الـ Draft الجديد:");if(!name?.trim())return;const next=[...savedDrafts.filter(d=>d.name!==name.trim()),{name:name.trim(),scene}];try{localStorage.setItem(draftStorageKey,JSON.stringify(next));setSavedDrafts(next);alert("تم حفظ الـ Draft.");}catch{alert("تعذر حفظ الـ Draft.");}};
   const deleteTimelineSegment=(id:string)=>{const prefix=id==="empty-template-bg"?"empty-template-":id.replace(/-bg$/,"-");const remove=(v:string)=>id==="empty-template-bg"?(v===id||v.startsWith(prefix)):v.startsWith(prefix);setScene(s=>{const layers=s.layers.filter(l=>!remove(l.id)),duration=Math.max(1,...layers.map(l=>l.start+l.duration));return {...s,duration,layers:layers.map(l=>l.id.startsWith("poster-card-")||l.id.startsWith("empty-template-")?l:{...l,duration})};});setSelectedId(v=>remove(v)?"":v);};
 
   const reorderCertificateSegments = (fromId: string, toId: string) => {

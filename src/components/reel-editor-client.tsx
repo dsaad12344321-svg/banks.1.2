@@ -619,7 +619,7 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
           </details></details>
         </aside>
 
-        <section className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-slate-800 bg-slate-900 p-2">
+        <section className="flex min-h-[calc(100vh+220px)] min-w-0 flex-col overflow-visible rounded-xl border border-slate-800 bg-slate-900 p-2">
           <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
             <div className="min-w-0 rounded-lg border border-slate-700 bg-slate-950/40 p-2">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div><div className="font-bold">معاينة التصميم</div><div className="text-[11px] text-slate-500">تراجع: Ctrl + Z · إعادة: Ctrl + Shift + Z</div></div><div className="flex items-center gap-2 text-xs text-slate-400"><button type="button" aria-label="تصغير إطار المعاينة" onClick={()=>setZoom(v=>Math.max(0.12,Number((v-0.04).toFixed(2))))} className="rounded border border-slate-600 px-2 py-1 text-base">−</button><input aria-label="التكبير" type="range" min="0.12" max="0.9" step="0.01" value={zoom} onChange={e=>setZoom(Number(e.target.value))}/><button type="button" aria-label="تكبير إطار المعاينة" onClick={()=>setZoom(v=>Math.min(0.9,Number((v+0.04).toFixed(2))))} className="rounded border border-slate-600 px-2 py-1 text-base">＋</button><span>{Math.round(zoom*100)}%</span></div></div>

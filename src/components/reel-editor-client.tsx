@@ -660,6 +660,7 @@ export default function ReelEditorClient({ posterData }: { posterData?: PosterDa
             </div>
             <p className="mt-1 text-[10px] text-slate-500">يُربط المؤثر بالطبقة المحددة لحظة إسقاطه؛ اضغط على أي مقطع مؤثر لتحديد طبقته وتعديلها.</p>
           </div>
+          </div>
           {playing && <PlaybackTicker duration={scene.duration} initialTime={playhead} onTick={tickPlayhead} onDone={stopPlayback}/>} 
         </section>
 

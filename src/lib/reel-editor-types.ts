@@ -30,6 +30,10 @@ export interface ReelAudioClip {
   start: number;
   duration: number;
   volume: number;
+  /** Seconds trimmed from the beginning of the original audio file. */
+  trimStart?: number;
+  /** Full decoded duration of the original audio file in seconds. */
+  sourceDuration?: number;
 }
 
 export interface ReelScene {
